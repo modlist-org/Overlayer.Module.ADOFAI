@@ -127,11 +127,27 @@ public class Core : OverlayerModule {
 
         SafePatchController.Add(new SP_BlockAsyncInput());
         SafePatchController.Add(new SP_BlockLegacyInput());
+        // RDInput is what menus, pause and gameplay actually read. Blocking its
+        // gate covers keyboard, mouse, gamepad and the async path in one place;
+        // the per-type patches above/below keep direct callers quiet too.
+        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "GetState"));
+        SafePatchController.Add(new SP_BlockIntMethod("RDInput", "GetMain"));
+        SafePatchController.Add(new SP_BlockVector2Method("RDInput", "GetPosition"));
+        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "get_holdingControl"));
+        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "get_holdingShift"));
+        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "get_holdingAlt"));
+        SafePatchController.Add(new SP_BlockVector2Method("RDInput", "get_mouseScrollDelta"));
+        SafePatchController.Add(new SP_BlockIntMethod("RDInputType_AsyncKeyboard", "Main"));
+        SafePatchController.Add(new SP_BlockBoolMethod("RDInputType_AsyncKeyboard", "CheckKeyState"));
+        SafePatchController.Add(new SP_BlockBoolMethod("RDEditorUtils", "CheckForKeyCombo"));
+        SafePatchController.Add(new SP_BlockBoolMethod("scrPlayer", "ValidInputWasReleased"));
+        SafePatchController.Add(new SP_BlockInputKeys());
         SafePatchController.Add(new SP_BlockInputMethod("OptionsPanelsCLS", "CheckInputs"));
         SafePatchController.Add(new SP_BlockDirectInput("scnLevelSelect", "Update"));
         SafePatchController.Add(new SP_BlockDirectInput("scnLevelSelectTaro", "Update"));
         SafePatchController.Add(new SP_BlockDirectInput("scnTaroMenu2", "Update"));
         SafePatchController.Add(new SP_BlockDirectInput("scnTaroMenu3", "Update"));
+        SafePatchController.Add(new SP_BlockDirectInput("scrController", "Update"));
         SafePatchController.Add(new SP_LinuxTMPKeyInput());
         SafePatchController.Add(new SP_LinuxLegacyKeyInput());
         SafePatchController.Add(new SP_ShowAutoJudgment());
@@ -160,6 +176,10 @@ public class Core : OverlayerModule {
                 foreach(var patch in SafePatchController.Get<SP_BlockAsyncInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockLegacyInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockInputMethod>()) patch.Apply();
+                foreach(var patch in SafePatchController.Get<SP_BlockBoolMethod>()) patch.Apply();
+                foreach(var patch in SafePatchController.Get<SP_BlockIntMethod>()) patch.Apply();
+                foreach(var patch in SafePatchController.Get<SP_BlockVector2Method>()) patch.Apply();
+                foreach(var patch in SafePatchController.Get<SP_BlockInputKeys>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockDirectInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_ShowAutoJudgment>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_AllowSpecialKeys>()) patch.Apply();
@@ -260,6 +280,10 @@ public class Core : OverlayerModule {
             typeof(Patch.SP_BlockAsyncInput),
             typeof(Patch.SP_BlockLegacyInput),
             typeof(Patch.SP_BlockInputMethod),
+            typeof(Patch.SP_BlockBoolMethod),
+            typeof(Patch.SP_BlockIntMethod),
+            typeof(Patch.SP_BlockVector2Method),
+            typeof(Patch.SP_BlockInputKeys),
             typeof(Patch.SP_BlockDirectInput),
             typeof(Patch.SP_LinuxTMPKeyInput),
             typeof(Patch.SP_LinuxLegacyKeyInput),

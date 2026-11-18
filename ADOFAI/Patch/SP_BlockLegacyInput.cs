@@ -1,8 +1,8 @@
 using HarmonyLib;
 using Overlayer.Patch.Safe;
 using Overlayer.UI;
-using O5Kit.Control;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
@@ -18,23 +18,73 @@ public sealed class SP_BlockLegacyInput() : SafeConditionalPatch(nameof(SP_Block
     protected override HarmonyMethod Prefix() => new(typeof(SP_BlockLegacyInput)
         .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
 
-    private static bool PrefixImpl(KeyCode key, ref bool __result) {
-        if(!InputBlocker.IsOpen || (!O5InputBlocker.IsEditing && !IsMouseButton(key))) return true;
+    private static bool PrefixImpl(ref bool __result) {
+        if(!InputBlocker.IsOpen) return true;
         __result = false;
         return false;
     }
-
-    private static bool IsMouseButton(KeyCode key)
-        => key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6;
 }
 
 public sealed class SP_BlockInputMethod(string typeName, string methodName)
     : SafeConditionalPatch($"{nameof(SP_BlockInputMethod)}.{typeName}.{methodName}") {
     protected override bool ShouldApply() => Core.Config.BlockInputWhenOpened;
-    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe(typeName, methodName);
+    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe(typeName, methodName, allowStatic: true);
     protected override HarmonyMethod Prefix() => new(typeof(SP_BlockInputMethod)
         .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
     private static bool PrefixImpl() => !InputBlocker.IsOpen;
+}
+
+public sealed class SP_BlockBoolMethod(string typeName, string methodName)
+    : SafeConditionalPatch($"{nameof(SP_BlockBoolMethod)}.{typeName}.{methodName}") {
+    protected override bool ShouldApply() => Core.Config.BlockInputWhenOpened;
+    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe(typeName, methodName, allowStatic: true);
+    protected override HarmonyMethod Prefix() => new(typeof(SP_BlockBoolMethod)
+        .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    private static bool PrefixImpl(ref bool __result) {
+        if(!InputBlocker.IsOpen) return true;
+        __result = false;
+        return false;
+    }
+}
+
+public sealed class SP_BlockIntMethod(string typeName, string methodName)
+    : SafeConditionalPatch($"{nameof(SP_BlockIntMethod)}.{typeName}.{methodName}") {
+    protected override bool ShouldApply() => Core.Config.BlockInputWhenOpened;
+    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe(typeName, methodName, allowStatic: true);
+    protected override HarmonyMethod Prefix() => new(typeof(SP_BlockIntMethod)
+        .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    private static bool PrefixImpl(ref int __result) {
+        if(!InputBlocker.IsOpen) return true;
+        __result = 0;
+        return false;
+    }
+}
+
+public sealed class SP_BlockVector2Method(string typeName, string methodName)
+    : SafeConditionalPatch($"{nameof(SP_BlockVector2Method)}.{typeName}.{methodName}") {
+    protected override bool ShouldApply() => Core.Config.BlockInputWhenOpened;
+    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe(typeName, methodName, allowStatic: true);
+    protected override HarmonyMethod Prefix() => new(typeof(SP_BlockVector2Method)
+        .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    private static bool PrefixImpl(ref Vector2 __result) {
+        if(!InputBlocker.IsOpen) return true;
+        __result = Vector2.zero;
+        return false;
+    }
+}
+
+// GetStateKeys takes a List<AnyKeyCode>; clearing it keeps stale held keys from
+// the last frame before the UI opened out of ValidInputWasReleased.
+public sealed class SP_BlockInputKeys() : SafeConditionalPatch(nameof(SP_BlockInputKeys)) {
+    protected override bool ShouldApply() => Core.Config.BlockInputWhenOpened;
+    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe("RDInput", "GetStateKeys", allowStatic: true);
+    protected override HarmonyMethod Prefix() => new(typeof(SP_BlockInputKeys)
+        .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    private static bool PrefixImpl(object keys) {
+        if(!InputBlocker.IsOpen) return true;
+        (keys as IList)?.Clear();
+        return false;
+    }
 }
 
 public sealed class SP_BlockDirectInput(string typeName, string methodName)

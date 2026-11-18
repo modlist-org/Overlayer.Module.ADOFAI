@@ -116,12 +116,16 @@ public static class MainUI {
                 ApplyState(SafePatchController.Get<SP_BlockAsyncInput>(), toggle);
                 ApplyState(SafePatchController.Get<SP_BlockLegacyInput>(), toggle);
                 ApplyState(SafePatchController.Get<SP_BlockInputMethod>(), toggle);
+                ApplyState(SafePatchController.Get<SP_BlockBoolMethod>(), toggle);
+                ApplyState(SafePatchController.Get<SP_BlockIntMethod>(), toggle);
+                ApplyState(SafePatchController.Get<SP_BlockVector2Method>(), toggle);
+                ApplyState(SafePatchController.Get<SP_BlockInputKeys>(), toggle);
                 ApplyState(SafePatchController.Get<SP_BlockDirectInput>(), toggle);
             } });
         blockInputToggle.EnabledWhen = () => MainCore.IsModEnabled;
         blockInputToggle.Label.gameObject.AddComponent<TextLocalization>().Init("BLOCK_INPUT_WHEN_OPENED", "Block Input When Opened", Core.Tr);
         objects[blockInputToggle.Id] = blockInputToggle;
-        blockInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_BLOCK_INPUT_WHEN_OPENED", "Blocks game inputs while the Overlayer UI is opened", "ADV_DESC_BLOCK_INPUT_WHEN_OPENED", "Hooks into ADOFAI's input architecture across 4 distinct layers:\n\n1. Async Input: Patches scrPlayer.ValidInputWasTriggered and clears key masks in AsyncInputManager.\n2. Legacy Input: Patches RDInputType_Keyboard.CheckKeyState to block editing and mouse input.\n3. Input Method: Intercepts OptionsPanelsCLS.CheckInputs to suppress menu input events.\n4. Direct Input: Uses Transpiler on level select Update methods to redirect UnityEngine.Input calls to custom wrappers.\n\nAlso creates a full-screen Raycast target (EmptyGraphic) behind the UI to block UI-level interactions"));
+        blockInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_BLOCK_INPUT_WHEN_OPENED", "Blocks game inputs while the Overlayer UI is opened", "ADV_DESC_BLOCK_INPUT_WHEN_OPENED", "Hooks into ADOFAI's input architecture across 5 distinct layers:\n\n1. RDInput gate: Blocks GetState / GetMain / GetStateKeys / GetPosition and the modifier getters, covering keyboard, mouse, gamepad and async input in menus, pause and gameplay.\n2. Async Input: Patches RDInputType_AsyncKeyboard and scrPlayer.ValidInputWasTriggered, and clears key masks in AsyncInputManager.\n3. Legacy Input: Patches RDInputType_Keyboard.CheckKeyState.\n4. Input Method: Intercepts OptionsPanelsCLS.CheckInputs and game editor key combos.\n5. Direct Input: Uses Transpiler on scene and controller Update methods to redirect UnityEngine.Input calls to custom wrappers.\n\nAlso creates a full-screen Raycast target (EmptyGraphic) behind the UI to block UI-level interactions"));
 
         O5Toggle showAutoJudgmentToggle =O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "show_autoplay_judgment", new O5ToggleOptions { DefaultValue = defSet.ShowAutoplayJudgment, Value = Core.Config.ShowAutoplayJudgment, Text = "Show Autoplay Judgment", OnChanged = toggle => {
                 Core.Config.ShowAutoplayJudgment = toggle;
