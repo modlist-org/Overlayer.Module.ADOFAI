@@ -41,27 +41,29 @@ public static class Progress {
             && result is Array arr && arr.Length > 0;
     }
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Tile progress (0-1)")] public static double TileProgress => GameAccess.PercentComplete.Get(Controller, 0f);
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Tile progress (%)")] public static double TileProgressPercent => TileProgress * 100d;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Start progress (0-1)")] public static double StartProgress => TotalTile == 0 ? 0 : (double)StartTile / TotalTile;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Start progress (%)")] public static double StartProgressPercent => StartProgress * 100d;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Best progress (0-1)")] public static double BestProgress {
+    [Tag(Desc = "Tile progress (0-1)")] public static double TileProgress => !Core.IsPlaying ? double.NaN : GameAccess.PercentComplete.Get(Controller, 0f);
+    [Tag(Desc = "Tile progress (%)")] public static double TileProgressPercent => TileProgress * 100d;
+    [Tag(Desc = "Start progress (0-1)")] public static double StartProgress => !Core.IsPlaying ? double.NaN : (TotalTile == 0 ? 0 : (double)StartTile / TotalTile);
+    [Tag(Desc = "Start progress (%)")] public static double StartProgressPercent => StartProgress * 100d;
+    [Tag(Desc = "Best progress (0-1)")] public static double BestProgress {
         get {
+            if(!Core.IsPlaying) return double.NaN;
             Status.GameplayState.BestProgress = Math.Max(Status.GameplayState.BestProgress, TileProgress);
             return Status.GameplayState.BestProgress;
         }
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Best progress (%)")] public static double BestProgressPercent => BestProgress * 100d;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Time-based progress (0-1)")] public static double ActualProgress
-        => TimeProgressAt(Controller == null ? null : GameAccess.CurrFloor.Get(Controller));
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Time-based start progress (0-1)")] public static double StartActualProgress {
+    [Tag(Desc = "Best progress (%)")] public static double BestProgressPercent => BestProgress * 100d;
+    [Tag(Desc = "Time-based progress (0-1)")] public static double ActualProgress
+        => !Core.IsPlaying ? double.NaN : TimeProgressAt(Controller == null ? null : GameAccess.CurrFloor.Get(Controller));
+    [Tag(Desc = "Time-based start progress (0-1)")] public static double StartActualProgress {
         get {
+            if(!Core.IsPlaying) return double.NaN;
             var floors = Floors();
             int idx = StartTile - 1;
             return floors == null || idx < 0 || idx >= floors.Count ? 0 : TimeProgressAt(floors[idx]);
         }
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Time-based start progress (%)")] public static double StartActualProgressPercent => StartActualProgress * 100d;
+    [Tag(Desc = "Time-based start progress (%)")] public static double StartActualProgressPercent => StartActualProgress * 100d;
 
     private static double TimeProgressAt(object floor) {
         var floors = Floors();
@@ -71,11 +73,12 @@ public static class Progress {
         double now = GameAccess.EntryTime.Get(floor);
         return end <= start ? 0 : Math.Max(0, Math.Min(1, (now - start) / (end - start)));
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Time-based progress (%)")] public static double ActualProgressPercent => ActualProgress * 100d;
+    [Tag(Desc = "Time-based progress (%)")] public static double ActualProgressPercent => ActualProgress * 100d;
 
     [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_ResetTagState))]
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Time-based progress, updated every frame (0-1)")] public static double SmoothActualProgress {
+    [Tag(Desc = "Time-based progress, updated every frame (0-1)")] public static double SmoothActualProgress {
         get {
+            if(!Core.IsPlaying) return double.NaN;
             var floors = Floors();
             var conductor = GameAccess.Conductor.Get(null);
             if(floors == null || floors.Count < 2 || conductor == null) return 0;
@@ -86,11 +89,12 @@ public static class Progress {
         }
     }
     [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_ResetTagState))]
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Time-based progress, updated every frame (%)")] public static double SmoothActualProgressPercent => SmoothActualProgress * 100d;
+    [Tag(Desc = "Time-based progress, updated every frame (%)")] public static double SmoothActualProgressPercent => SmoothActualProgress * 100d;
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Checkpoints used")] public static int CheckpointsUsed => GameAccess.CheckpointsUsedCount.Get(Controller, 0);
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Current checkpoint")] public static int CurCheckpoint {
+    [Tag(Desc = "Checkpoints used")] public static int CheckpointsUsed => !Core.IsPlaying ? 0 : GameAccess.CheckpointsUsedCount.Get(Controller, 0);
+    [Tag(Desc = "Current checkpoint")] public static int CurCheckpoint {
         get {
+            if(!Core.IsPlaying) return 0;
             var flags = CheckpointFlags();
             if(flags == null) return 0;
             var floors = Floors();
@@ -103,8 +107,9 @@ public static class Progress {
             return count;
         }
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Total checkpoints")] public static int TotalCheckpoints {
+    [Tag(Desc = "Total checkpoints")] public static int TotalCheckpoints {
         get {
+            if(!Core.IsPlaying) return 0;
             var flags = CheckpointFlags();
             if(flags == null) return 0;
             int count = 0;
@@ -115,16 +120,17 @@ public static class Progress {
         }
     }
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Start tile")] public static int StartTile {
+    [Tag(Desc = "Start tile")] public static int StartTile {
         get {
+            if(!Core.IsPlaying) return 0;
             var floors = Floors();
             if(floors == null || floors.Count == 0) return 0;
             int checkpoint = GameAccess.CheckpointNum.Get(null);
             return Math.Min(checkpoint + 1, floors.Count);
         }
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Current tile")] public static int CurTile
-        => Controller == null ? 0 : GameAccess.CurrentSeqID.Get(Controller) + 1;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Tiles left")] public static int LeftTile => Math.Max(0, TotalTile - CurTile);
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Total tiles")] public static int TotalTile => Floors()?.Count ?? 0;
+    [Tag(Desc = "Current tile")] public static int CurTile
+        => !Core.IsPlaying || Controller == null ? 0 : GameAccess.CurrentSeqID.Get(Controller) + 1;
+    [Tag(Desc = "Tiles left")] public static int LeftTile => !Core.IsPlaying ? 0 : Math.Max(0, TotalTile - CurTile);
+    [Tag(Desc = "Total tiles")] public static int TotalTile => !Core.IsPlaying ? 0 : Floors()?.Count ?? 0;
 }

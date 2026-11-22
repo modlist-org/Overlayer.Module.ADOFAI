@@ -44,6 +44,7 @@ public static class Status {
     }
     [Tag(Desc = "Current tile is auto")] public static bool IsAutoTile {
         get {
+            if(!Core.IsPlaying) return false;
             var floors = Progress.Floors();
             int idx = Progress.CurTile;
             return floors != null && idx >= 0 && idx < floors.Count && GameAccess.FloorAuto.Get(floors[idx]);
@@ -114,20 +115,21 @@ public static class Status {
     [NeedsPatch(typeof(Patch.SP_FileAttemptLoad), typeof(Patch.SP_FileAttemptPlay))]
     public static bool IsNewMap => !FileStoreState.Current.HasRecord && !FileStore.HasGameRecord();
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Last hit timing (ms)")]
+    [Tag(Desc = "Last hit timing (ms)")]
     [NeedsPatch(typeof(Patch.SP_RecordTiming), typeof(Patch.SP_ResetTagState))]
-    public static double TimingMs => GameplayState.Timing;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Average hit timing (ms)")]
+    public static double TimingMs => !Core.IsPlaying ? double.NaN : GameplayState.Timing;
+    [Tag(Desc = "Average hit timing (ms)")]
     [NeedsPatch(typeof(Patch.SP_RecordTiming), typeof(Patch.SP_ResetTagState))]
-    public static double TimingAvgMs => GameplayState.TimingAverage;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Timing Window Scale")] public static double MarginScale {
+    public static double TimingAvgMs => !Core.IsPlaying ? double.NaN : GameplayState.TimingAverage;
+    [Tag(Desc = "Timing Window Scale")] public static double MarginScale {
         get {
+            if(!Core.IsPlaying) return double.NaN;
             var controller = Controller;
             var floor = controller == null ? null : GameAccess.CurrFloor.Get(controller);
             return floor == null ? 1d : GameAccess.FloorMarginScale.Get(floor, 1d);
         }
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Timing Window Scale (%)")] public static double MarginScalePercent => MarginScale * 100d;
+    [Tag(Desc = "Timing Window Scale (%)")] public static double MarginScalePercent => MarginScale * 100d;
 
     private static string LocalizedDifficulty(string name) {
         if(string.IsNullOrEmpty(name)) return string.Empty;

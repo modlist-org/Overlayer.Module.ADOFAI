@@ -44,8 +44,9 @@ public static class Spectrum {
         }
     }
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Spectrum magnitude of a band (raw)")]
+    [Tag(Desc = "Spectrum magnitude of a band (raw)")]
     public static double SpectrumBand(int band, int size = 256) {
+        if(!Core.IsPlaying) return double.NaN;
         var buf = Read(size);
         if(buf == null || band < 0 || band >= buf.Length) {
             return 0;
@@ -53,8 +54,9 @@ public static class Spectrum {
         return buf[band];
     }
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Average spectrum magnitude (raw)")]
+    [Tag(Desc = "Average spectrum magnitude (raw)")]
     public static double SpectrumAvg(int size = 256) {
+        if(!Core.IsPlaying) return double.NaN;
         var buf = Read(size);
         if(buf == null || buf.Length == 0) {
             return 0;
@@ -66,8 +68,9 @@ public static class Spectrum {
         return sum / buf.Length;
     }
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Max spectrum magnitude (raw)")]
+    [Tag(Desc = "Max spectrum magnitude (raw)")]
     public static double SpectrumMax(int size = 256) {
+        if(!Core.IsPlaying) return double.NaN;
         var buf = Read(size);
         if(buf == null || buf.Length == 0) {
             return 0;

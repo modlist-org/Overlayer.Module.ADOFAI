@@ -6,15 +6,15 @@ using UnityEngine;
 namespace Overlayer.Module.ADOFAI.Tag.Judgment;
 
 public static class Margin {
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "XPerfect margin (ms)")] public static double MarginXPms => TimeBoundsCached().XPerfect * 1000d;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Inner Perfect margin (ms, +-30deg)")] public static double MarginIPms => TimeBoundsCached().Pure * 1000d;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Outer Perfect margin (ms)")] public static double MarginOPms => TimeBoundsCached().Perfect * 1000d;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Very margin (ms)")] public static double MarginVms => TimeBoundsCached().Counted * 1000d;
+    [Tag(Desc = "XPerfect margin (ms)")] public static double MarginXPms => TimeBoundsCached().XPerfect * 1000d;
+    [Tag(Desc = "Inner Perfect margin (ms, +-30deg)")] public static double MarginIPms => TimeBoundsCached().Pure * 1000d;
+    [Tag(Desc = "Outer Perfect margin (ms)")] public static double MarginOPms => TimeBoundsCached().Perfect * 1000d;
+    [Tag(Desc = "Very margin (ms)")] public static double MarginVms => TimeBoundsCached().Counted * 1000d;
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "XPerfect margin (deg)")] public static double MarginXPdeg => AngleBoundsCached().XPerfect;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Inner Perfect margin (deg)")] public static double MarginIPdeg => AngleBoundsCached().Pure;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Outer Perfect margin (deg)")] public static double MarginOPdeg => AngleBoundsCached().Perfect;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Very margin (deg)")] public static double MarginVdeg => AngleBoundsCached().Counted;
+    [Tag(Desc = "XPerfect margin (deg)")] public static double MarginXPdeg => AngleBoundsCached().XPerfect;
+    [Tag(Desc = "Inner Perfect margin (deg)")] public static double MarginIPdeg => AngleBoundsCached().Pure;
+    [Tag(Desc = "Outer Perfect margin (deg)")] public static double MarginOPdeg => AngleBoundsCached().Perfect;
+    [Tag(Desc = "Very margin (deg)")] public static double MarginVdeg => AngleBoundsCached().Counted;
 
     [Tag(Desc = "Manual margin (ms): judgment, bpm, speed = 1, scale = 1")]
     public static double MarginCalcMs(string judgment, double bpm, double speed = 1, double scale = 1)
@@ -87,12 +87,15 @@ public static class Margin {
         );
     }
 
+    private static readonly Bounds NaNBounds = new(double.NaN, double.NaN, double.NaN, double.NaN);
+
     private static int timeBoundsFrame = -1;
     private static Bounds timeBoundsCache;
     private static int angleBoundsFrame = -1;
     private static Bounds angleBoundsCache;
 
     private static Bounds TimeBoundsCached() {
+        if(!Core.IsPlaying) return NaNBounds;
         int frame = UnityEngine.Time.frameCount;
         if(frame != timeBoundsFrame) {
             timeBoundsFrame = frame;
@@ -102,6 +105,7 @@ public static class Margin {
     }
 
     private static Bounds AngleBoundsCached() {
+        if(!Core.IsPlaying) return NaNBounds;
         int frame = UnityEngine.Time.frameCount;
         if(frame != angleBoundsFrame) {
             angleBoundsFrame = frame;

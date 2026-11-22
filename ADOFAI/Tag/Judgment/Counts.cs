@@ -16,6 +16,7 @@ public static class Counts {
     }
 
     private static object SnapshotTracker() {
+        if(!Core.IsPlaying) return null;
         int frame = UnityEngine.Time.frameCount;
         if(snapshotFrame != frame) {
             snapshotFrame = frame;
@@ -25,42 +26,43 @@ public static class Counts {
         return snapshotTracker;
     }
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Too Early")]     public static int TE => CurrentCount("TooEarly");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Very Early")]    public static int VE => CurrentCount("VeryEarly");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Early Perfect")] public static int EP => CurrentCount("EarlyPerfect");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Perfect Minus")] public static int PM => CurrentCount("PerfectMinus");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "XPerfect")]      public static int XP => CurrentCount("XPerfect") + A;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Perfect Plus")]  public static int PP => CurrentCount("PerfectPlus");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Late Perfect")]  public static int LP => CurrentCount("LatePerfect");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Very Late")]     public static int VL => CurrentCount("VeryLate");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Too Late")]      public static int TL => CurrentCount("TooLate");
+    [Tag(Desc = "Too Early")]     public static int TE => CurrentCount("TooEarly");
+    [Tag(Desc = "Very Early")]    public static int VE => CurrentCount("VeryEarly");
+    [Tag(Desc = "Early Perfect")] public static int EP => CurrentCount("EarlyPerfect");
+    [Tag(Desc = "Perfect Minus")] public static int PM => CurrentCount("PerfectMinus");
+    [Tag(Desc = "XPerfect")]      public static int XP => CurrentCount("XPerfect") + A;
+    [Tag(Desc = "Perfect Plus")]  public static int PP => CurrentCount("PerfectPlus");
+    [Tag(Desc = "Late Perfect")]  public static int LP => CurrentCount("LatePerfect");
+    [Tag(Desc = "Very Late")]     public static int VL => CurrentCount("VeryLate");
+    [Tag(Desc = "Too Late")]      public static int TL => CurrentCount("TooLate");
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Auto")]                           public static int A => CurrentCount("Auto");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Pure XPerfect (excluding Auto)")] public static int PXP => CurrentCount("XPerfect");
+    [Tag(Desc = "Auto")]                           public static int A => CurrentCount("Auto");
+    [Tag(Desc = "Pure XPerfect (excluding Auto)")] public static int PXP => CurrentCount("XPerfect");
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Perfect (XP + IP)")]                  public static int P => XP + IP;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Fast (TE + VE + EP + PM)")]           public static int Fast => TE + VE + EP + PM;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Slow (PP + LP + VL + TL)")]           public static int Slow => PP + LP + VL + TL;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Inner Perfects (PM + PP)")]           public static int IP => PM + PP;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Outer Perfects (EP + LP)")]           public static int OP => EP + LP;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Very Early & Very Late (VE + VL)")]   public static int V => VE + VL;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Too Early & Too Late (TE + TL)")]     public static int T => TE + TL;
+    [Tag(Desc = "Perfect (XP + IP)")]                  public static int P => XP + IP;
+    [Tag(Desc = "Fast (TE + VE + EP + PM)")]           public static int Fast => TE + VE + EP + PM;
+    [Tag(Desc = "Slow (PP + LP + VL + TL)")]           public static int Slow => PP + LP + VL + TL;
+    [Tag(Desc = "Inner Perfects (PM + PP)")]           public static int IP => PM + PP;
+    [Tag(Desc = "Outer Perfects (EP + LP)")]           public static int OP => EP + LP;
+    [Tag(Desc = "Very Early & Very Late (VE + VL)")]   public static int V => VE + VL;
+    [Tag(Desc = "Too Early & Too Late (TE + TL)")]     public static int T => TE + TL;
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Number of Misses")]       public static int Miss => CurrentCount("FailMiss");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Number of Overloads")]    public static int Overload => CurrentCount("FailOverload");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Total Deaths/Fails")]     public static int Fail => Deaths();
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Number of Multipresses")] public static int Multipress => CurrentCount("Multipress");
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Number of OverPress")]    public static int OverPress => CurrentCount("OverPress");
+    [Tag(Desc = "Number of Misses")]       public static int Miss => CurrentCount("FailMiss");
+    [Tag(Desc = "Number of Overloads")]    public static int Overload => CurrentCount("FailOverload");
+    [Tag(Desc = "Total Deaths/Fails")]     public static int Fail => Deaths();
+    [Tag(Desc = "Number of Multipresses")] public static int Multipress => CurrentCount("Multipress");
+    [Tag(Desc = "Number of OverPress")]    public static int OverPress => CurrentCount("OverPress");
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Accuracy (0-1)")]  public static double Accuracy => GameAccess.PercentAcc.Get(SnapshotTracker(), float.NaN);
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "XAccuracy (0-1)")] public static double XAccuracy => GameAccess.PercentXAcc.Get(SnapshotTracker(), float.NaN);
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Accuracy (%)")]  public static double AccuracyPercent => Accuracy * 100d;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "XAccuracy (%)")] public static double XAccuracyPercent => XAccuracy * 100d;
+    [Tag(Desc = "Accuracy (0-1)")]  public static double Accuracy => !Core.IsPlaying ? double.NaN : GameAccess.PercentAcc.Get(SnapshotTracker(), float.NaN);
+    [Tag(Desc = "XAccuracy (0-1)")] public static double XAccuracy => !Core.IsPlaying ? double.NaN : GameAccess.PercentXAcc.Get(SnapshotTracker(), float.NaN);
+    [Tag(Desc = "Accuracy (%)")]  public static double AccuracyPercent => Accuracy * 100d;
+    [Tag(Desc = "XAccuracy (%)")] public static double XAccuracyPercent => XAccuracy * 100d;
 
     // The game's own maxPossibleXAcc, with the same checkpoint penalty percentXAcc gets outside the editor.
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Max reachable XAccuracy if every remaining tile is XPerfect (0-1)")]
+    [Tag(Desc = "Max reachable XAccuracy if every remaining tile is XPerfect (0-1)")]
     public static double MaxXAccuracy {
         get {
+            if(!Core.IsPlaying) return double.NaN;
             double max = GameAccess.MaxPossibleXAcc.Get(SnapshotTracker(), float.NaN);
             if(GameAccess.ScnEditor.Get(null) != null) return max;
             var controller = GameAccess.Controller.Get(null);
@@ -68,15 +70,15 @@ public static class Counts {
             return max * System.Math.Pow(0.9875, checkpoints);
         }
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Max reachable XAccuracy (%)")] public static double MaxXAccuracyPercent => MaxXAccuracy * 100d;
+    [Tag(Desc = "Max reachable XAccuracy (%)")] public static double MaxXAccuracyPercent => MaxXAccuracy * 100d;
 
     // Mirrors scrMarginTracker.CalculatePercentAcc with every remaining tile counted as a Perfect.
     // ponytail: remaining hits = LeftTile, so holds/midspins can skew it slightly; read the tracker's floor counts if that matters.
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Max reachable Accuracy if every remaining tile is Perfect (0-1)")]
+    [Tag(Desc = "Max reachable Accuracy if every remaining tile is Perfect (0-1)")]
     public static double MaxAccuracy {
         get {
             var tracker = SnapshotTracker();
-            if(tracker == null) return float.NaN;
+            if(tracker == null) return double.NaN;
             int perfect = PXP + PM + PP + A + CurrentCount("Midspin") + Multipress;
             int counted = perfect + EP + LP;
             int total = (GameAccess.HitMargins.Get(tracker) is System.Collections.ICollection hits ? hits.Count : 0) + Deaths();
@@ -85,11 +87,11 @@ public static class Counts {
             return ratio + (perfect + left - CurrentCount("FailedFloor")) * 0.0001;
         }
     }
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Max reachable Accuracy (%)")] public static double MaxAccuracyPercent => MaxAccuracy * 100d;
+    [Tag(Desc = "Max reachable Accuracy (%)")] public static double MaxAccuracyPercent => MaxAccuracy * 100d;
 
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "X-Score")]       public static int XScore => GameAccess.XScoreValue.Get(SnapshotTracker(), 0);
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Max X-Score")]   public static int MaxXScore => GameAccess.MaxXScoreValue.Get(SnapshotTracker(), 0);
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Last X-Score")]  public static int LastXScore => GameAccess.LastXScoreValue.Get(SnapshotTracker(), 0);
+    [Tag(Desc = "X-Score")]       public static int XScore => !Core.IsPlaying ? 0 : GameAccess.XScoreValue.Get(SnapshotTracker(), 0);
+    [Tag(Desc = "Max X-Score")]   public static int MaxXScore => !Core.IsPlaying ? 0 : GameAccess.MaxXScoreValue.Get(SnapshotTracker(), 0);
+    [Tag(Desc = "Last X-Score")]  public static int LastXScore => !Core.IsPlaying ? 0 : GameAccess.LastXScoreValue.Get(SnapshotTracker(), 0);
 
     private static int CurrentCount(string margin) {
         var tracker = SnapshotTracker();

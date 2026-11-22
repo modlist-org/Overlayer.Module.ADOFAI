@@ -9,6 +9,7 @@ namespace Overlayer.Module.ADOFAI.Tag.Judgment;
 public static class Combo {
     private static IList Current {
         get {
+            if(!Core.IsPlaying) return Array.Empty<object>();
             var controller = GameAccess.Controller.Get(null);
             var player = controller == null ? null : GameAccess.PlayerOne.Get(controller);
             var tracker = player == null ? null : GameAccess.MarginTracker.Get(player);
@@ -18,13 +19,13 @@ public static class Combo {
     }
 
     public static int ComboValue => GetRuns("*", IsPerfect).tail;
-    [Tag(Name = "Combo", TagType = TagType.BlockOnNotPlaying, Desc = "Current combo")] public static int ComboTag => ComboValue;
-    [Tag(TagType = TagType.ProcessFormat | TagType.BlockOnNotPlaying, Desc = "Max combo")] public static int MaxCombo => GetRuns("*", IsPerfect).max;
-    [Tag(TagType = TagType.BlockOnNotPlaying, Desc = "Combo you finish with if every remaining tile is Perfect")] public static int MaxPossibleCombo => ComboValue + Gameplay.Progress.LeftTile;
-    [Tag(TagType = TagType.ProcessFormat | TagType.BlockOnNotPlaying, Desc = "Current combo of a judgment")] public static int MarginCombo(string margin) => GetRuns("c:" + margin, Matches(ParseCached(margin))).tail;
-    [Tag(TagType = TagType.ProcessFormat | TagType.BlockOnNotPlaying, Desc = "Max combo of a judgment")] public static int MarginMaxCombo(string margin) => GetRuns("c:" + margin, Matches(ParseCached(margin))).max;
-    [Tag(TagType = TagType.ProcessFormat | TagType.BlockOnNotPlaying, Desc = "Current combo of judgments (a|b|...)")] public static int MarginCombos(string margins) => GetRuns("m:" + margins, Matches(ParseManyCached(margins))).tail;
-    [Tag(TagType = TagType.ProcessFormat | TagType.BlockOnNotPlaying, Desc = "Max combo of judgments (a|b|...)")] public static int MarginMaxCombos(string margins) => GetRuns("m:" + margins, Matches(ParseManyCached(margins))).max;
+    [Tag(Name = "Combo", Desc = "Current combo")] public static int ComboTag => ComboValue;
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo")] public static int MaxCombo => GetRuns("*", IsPerfect).max;
+    [Tag(Desc = "Combo you finish with if every remaining tile is Perfect")] public static int MaxPossibleCombo => !Core.IsPlaying ? 0 : ComboValue + Gameplay.Progress.LeftTile;
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Current combo of a judgment")] public static int MarginCombo(string margin) => GetRuns("c:" + margin, Matches(ParseCached(margin))).tail;
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo of a judgment")] public static int MarginMaxCombo(string margin) => GetRuns("c:" + margin, Matches(ParseCached(margin))).max;
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Current combo of judgments (a|b|...)")] public static int MarginCombos(string margins) => GetRuns("m:" + margins, Matches(ParseManyCached(margins))).tail;
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo of judgments (a|b|...)")] public static int MarginMaxCombos(string margins) => GetRuns("m:" + margins, Matches(ParseManyCached(margins))).max;
 
     internal static bool IsMidspin(object margin) {
         return margin != null && margin.ToString() == "Midspin";
@@ -60,6 +61,7 @@ public static class Combo {
     private static readonly Dictionary<string, RunCache> runCaches = new();
 
     private static (int tail, int max) GetRuns(string key, Func<object, bool> matches) {
+        if(!Core.IsPlaying) return (0, 0);
         var list = Current;
         if(runCaches.TryGetValue(key, out var cached)
             && ReferenceEquals(cached.List, list)
