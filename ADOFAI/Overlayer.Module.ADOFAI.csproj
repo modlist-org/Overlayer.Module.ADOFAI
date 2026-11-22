@@ -10,15 +10,17 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <!-- O5Kit (UI + input toolkit): shared versioned DLL from O5kitdll. -->
+        <!-- O5Kit (UI + input toolkit): prefer Overlayer's built O5Kit.1.0.dll so PostBuild never downgrades UserLibs to a stale O5kitdll copy. -->
         <O5KitDll>$(MSBuildProjectDirectory)/../../O5kitdll</O5KitDll>
+        <O5KitAssembly Condition="'$(O5KitAssembly)' == '' and Exists('$(OverlayerPath)/bin/Release_ML/netstandard2.1/O5Kit.1.0.dll')">$(OverlayerPath)/bin/Release_ML/netstandard2.1/O5Kit.1.0.dll</O5KitAssembly>
+        <O5KitAssembly Condition="'$(O5KitAssembly)' == ''">$(O5KitDll)/O5Kit.1.0.dll</O5KitAssembly>
         <UnityPath Condition="'$(UnityPath)' == '' and Exists('/home/kkitut/.local/share/Steam/steamapps/common/Melatonin/Melatonin_Data/Managed/UnityEngine.CoreModule.dll')">/home/kkitut/.local/share/Steam/steamapps/common/Melatonin/Melatonin_Data/Managed</UnityPath>
         <UnityPath Condition="'$(UnityPath)' == ''">$(GamePath)/$(GameData)/Managed</UnityPath>
     </PropertyGroup>
 
     <ItemGroup>
         <Reference Include="O5Kit.1.0">
-            <HintPath>$(O5KitDll)/O5Kit.1.0.dll</HintPath>
+            <HintPath>$(O5KitAssembly)</HintPath>
         </Reference>
     </ItemGroup>
 	

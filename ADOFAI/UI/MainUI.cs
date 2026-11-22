@@ -4,6 +4,7 @@ using Overlayer.Module.ADOFAI.IO;
 using Overlayer.Module.ADOFAI.Patch;
 using Overlayer.Patch.Safe;
 using Overlayer.Core;
+using Overlayer.UI;
 using Overlayer.UI.Factory;
 using Overlayer.Utility.Access;
 using O5Kit.Behaviour;
@@ -13,6 +14,7 @@ using O5Kit.Factory;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Overlayer.Module.ADOFAI.UI;
@@ -32,6 +34,7 @@ public static class MainUI {
         rect.offsetMax = Vector2.zero;
 
         blocker.AddComponent<EmptyGraphic>().raycastTarget = true;
+        blocker.AddComponent<SelectionBlocker>();
 
         _inputBlockerObject = blocker;
         UpdateInputBlockerState(Core.Config.BlockInputWhenOpened);
@@ -106,7 +109,7 @@ public static class MainUI {
             linuxTextInputToggle.EnabledWhen = () => MainCore.IsModEnabled;
             linuxTextInputToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LINUX_TEXT_INPUT_FIX", "Linux Text Input Fix", Core.Tr);
             objects[linuxTextInputToggle.Id] = linuxTextInputToggle;
-            linuxTextInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LINUX_TEXT_INPUT_FIX", "Fixes duplicate characters and Shift-modified text input on Linux", "ADV_DESC_LINUX_TEXT_INPUT_FIX", "Prevents Linux Unity builds from double-processing input caused\nby OS text events and physical key events firing simultaneously.\n\nThe Process method tracks frame counts and pending states to\npass only the first arriving event of a pair while dropping duplicates.\n\nIt also resolves corrupted Shift and CapsLock inputs\nby analyzing key codes and modifier states via bitwise operations to recalculate the exact ASCII characters."));
+            linuxTextInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LINUX_TEXT_INPUT_FIX", "Fixes duplicate characters and Shift-modified text input on Linux"));
         }
 
         O5Toggle blockInputToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "block_input_when_opened", new O5ToggleOptions { DefaultValue = defSet.BlockInputWhenOpened, Value = Core.Config.BlockInputWhenOpened, Text = "Block Input When Opened", OnChanged = toggle => {
@@ -114,6 +117,7 @@ public static class MainUI {
                 Core.ConfigFile.RequestSave();
                 UpdateInputBlockerState(toggle);
                 ApplyState(SafePatchController.Get<SP_BlockAsyncInput>(), toggle);
+                ApplyState(SafePatchController.Get<SP_BlockAsyncUpdateInput>(), toggle);
                 ApplyState(SafePatchController.Get<SP_BlockLegacyInput>(), toggle);
                 ApplyState(SafePatchController.Get<SP_BlockInputMethod>(), toggle);
                 ApplyState(SafePatchController.Get<SP_BlockBoolMethod>(), toggle);
@@ -125,7 +129,7 @@ public static class MainUI {
         blockInputToggle.EnabledWhen = () => MainCore.IsModEnabled;
         blockInputToggle.Label.gameObject.AddComponent<TextLocalization>().Init("BLOCK_INPUT_WHEN_OPENED", "Block Input When Opened", Core.Tr);
         objects[blockInputToggle.Id] = blockInputToggle;
-        blockInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_BLOCK_INPUT_WHEN_OPENED", "Blocks game inputs while the Overlayer UI is opened", "ADV_DESC_BLOCK_INPUT_WHEN_OPENED", "Hooks into ADOFAI's input architecture across 5 distinct layers:\n\n1. RDInput gate: Blocks GetState / GetMain / GetStateKeys / GetPosition and the modifier getters, covering keyboard, mouse, gamepad and async input in menus, pause and gameplay.\n2. Async Input: Patches RDInputType_AsyncKeyboard and scrPlayer.ValidInputWasTriggered, and clears key masks in AsyncInputManager.\n3. Legacy Input: Patches RDInputType_Keyboard.CheckKeyState.\n4. Input Method: Intercepts OptionsPanelsCLS.CheckInputs and game editor key combos.\n5. Direct Input: Uses Transpiler on scene and controller Update methods to redirect UnityEngine.Input calls to custom wrappers.\n\nAlso creates a full-screen Raycast target (EmptyGraphic) behind the UI to block UI-level interactions"));
+        blockInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_BLOCK_INPUT_WHEN_OPENED", "Blocks game inputs while the Overlayer UI is opened"));
 
         O5Toggle showAutoJudgmentToggle =O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "show_autoplay_judgment", new O5ToggleOptions { DefaultValue = defSet.ShowAutoplayJudgment, Value = Core.Config.ShowAutoplayJudgment, Text = "Show Autoplay Judgment", OnChanged = toggle => {
                 Core.Config.ShowAutoplayJudgment = toggle;
@@ -136,11 +140,12 @@ public static class MainUI {
         showAutoJudgmentToggle.EnabledWhen = () => MainCore.IsModEnabled;
         showAutoJudgmentToggle.Label.gameObject.AddComponent<TextLocalization>().Init("SHOW_AUTOPLAY_JUDGMENT", "Show Autoplay Judgment", Core.Tr);
         objects[showAutoJudgmentToggle.Id] = showAutoJudgmentToggle;
-        showAutoJudgmentToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_SHOW_AUTOPLAY_JUDGMENT", "Applies a patch to show the true judgment in AutoPlay on the Hit Error Meter", "ADV_DESC_SHOW_AUTOPLAY_JUDGMENT", "Patches scrController.UpdateHitErrorMeter method using Transpiler.\n\nOriginal UpdateHitErrorMeter checks 'RDC.auto'\nto force hit error meter values to 0.0f (Perfect)\nduring AutoPlay.\nThe Transpiler scans IL instructions for Call 'RDC.get_auto',\nand replaces it with Ldc_I4_0.\n\nThis forces the auto check to evaluate as false,\nallowing the Error Meter to process actual angle diffs\nand margin scales"));
+        showAutoJudgmentToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_SHOW_AUTOPLAY_JUDGMENT", "Applies a patch to show the true judgment in AutoPlay on the Hit Error Meter"));
 
-        var (_, allowKeysCard) = O5Factory.Card(O5KitAdapters.Ctx, content.transform,
+        var (allowKeysRect, allowKeysCard) = O5Factory.Card(O5KitAdapters.Ctx, content.transform,
             Core.Tr.Get("ALLOWED_SPECIAL_KEYS", "Allowed Hit Keys"), true, null, null,
             showDeleteButton: false, showActiveToggle: false);
+        AttachCardTitleLocalization(allowKeysRect, "ALLOWED_SPECIAL_KEYS", "Allowed Hit Keys");
 
         foreach(var option in SpecialKeys.Options) {
             string key = "ALLOW_KEY_" + option.Id.ToUpperInvariant();
@@ -168,9 +173,10 @@ public static class MainUI {
             keyToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => Core.Tr.Get("DESC_ALLOW_SPECIAL_KEY", "Lets this key count as a hit key (the game ignores it by default)"));
         }
 
-        var (_, uiOptions) = O5Factory.Card(O5KitAdapters.Ctx, content.transform,
+        var (uiOptionsRect, uiOptions) = O5Factory.Card(O5KitAdapters.Ctx, content.transform,
             Core.Tr.Get("UI_OPTIONS", "UI"), true, null, null,
             showDeleteButton: false, showActiveToggle: false);
+        AttachCardTitleLocalization(uiOptionsRect, "UI_OPTIONS", "UI");
 
         AddUiHideToggle(uiOptions, defSet.HideAll, Core.Config.HideAll,
             value => Core.Config.HideAll = value, "HIDE_ALL", "Hide All", "hide_all",
@@ -184,7 +190,7 @@ public static class MainUI {
         hideTitleToggle.EnabledWhen = () => MainCore.IsModEnabled;
         hideTitleToggle.Label.gameObject.AddComponent<TextLocalization>().Init("HIDE_TITLE", "Hide Title", Core.Tr);
         objects[hideTitleToggle.Id] = hideTitleToggle;
-        hideTitleToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_HIDE_TITLE", "Hides in-game level titles using GCS setting", "ADV_DESC_HIDE_TITLE", "Controls the unused static flag 'GCS.d_dontShowTitles' in game memory.\n\nADOFAI's codebase contains logic that reads 'd_dontShowTitles' to hide level titles during gameplay,\nbut the game never assigns a value to this field anywhere.\n\nThis option exposes control over that field directly,\nenabling native title hiding without needing additional patches"));
+        hideTitleToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_HIDE_TITLE", "Hides in-game level titles using GCS setting"));
 
         AddUiHideToggle(uiOptions, defSet.HideAutoplay, Core.Config.HideAutoplay,
             value => Core.Config.HideAutoplay = value, "HIDE_AUTOPLAY_STATUS", "Hide Autoplay Status", "hide_autoplay_status",
@@ -209,7 +215,7 @@ public static class MainUI {
         fileAttemptToggle.EnabledWhen = () => MainCore.IsModEnabled;
         fileAttemptToggle.Label.gameObject.AddComponent<TextLocalization>().Init("FILE_FEATURE", "File Feature", Core.Tr);
         objects[fileAttemptToggle.Id] = fileAttemptToggle;
-        fileAttemptToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_FILE_FEATURE", "Stores anything per map into Overlayer_Attempts.json next to it", "ADV_DESC_FILE_FEATURE", "Loads the file when a level loads and saves on every play.\n\nPowers the FileAttempts and FileTileAttempts tags."));
+        fileAttemptToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_FILE_FEATURE", "Stores per-map data in Overlayer_Attempts.json next to the level"));
 
         O5Toggle lazyPatchesToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "lazy_patches", new O5ToggleOptions { DefaultValue = defSet.LazyPatches, Value = Core.Config.LazyPatches, Text = "Lazy Patches", OnChanged = toggle => {
                 Core.Config.LazyPatches = toggle;
@@ -222,7 +228,7 @@ public static class MainUI {
         lazyPatchesToggle.EnabledWhen = () => MainCore.IsModEnabled;
         lazyPatchesToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LAZY_PATCHES", "Lazy Patches", Core.Tr);
         objects[lazyPatchesToggle.Id] = lazyPatchesToggle;
-        lazyPatchesToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_PATCHES", "Apply game patches only when their tags are used (recommended)", "ADV_DESC_LAZY_PATCHES", "Lazy keeps startup fast and leaves game code alone until a tag needs its patch, releasing it once unused.\n\nIf you're making overlays with lots of tags, turning this off to apply everything at game start may be better."));
+        lazyPatchesToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_PATCHES", "Apply game patches only when their tags are used (recommended)"));
 
         O5Toggle lazyAccessToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "lazy_access", new O5ToggleOptions { DefaultValue = defSet.LazyAccess, Value = Core.Config.LazyAccess, Text = "Lazy Access", OnChanged = toggle => {
                 Core.Config.LazyAccess = toggle;
@@ -232,7 +238,7 @@ public static class MainUI {
         lazyAccessToggle.EnabledWhen = () => MainCore.IsModEnabled;
         lazyAccessToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LAZY_ACCESS", "Lazy Access", Core.Tr);
         objects[lazyAccessToggle.Id] = lazyAccessToggle;
-        lazyAccessToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_ACCESS", "Resolve game members on first use instead of at startup", "ADV_DESC_LAZY_ACCESS", "Lazy access skips the startup scan and finds each game member the first time a tag reads it.\n\nTurn it off to resolve everything up front: slower start, but failures show up immediately instead of mid-game."));
+        lazyAccessToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_ACCESS", "Resolve game members on first use instead of at startup"));
         return;
 
         static void ApplyState<T>(T[] patches, bool enable) where T : SafeConditionalPatch {
@@ -243,10 +249,15 @@ public static class MainUI {
         }
     }
 
-    private static string TooltipText(string key, string def, string advKey, string advDef)
-        => MainCore.Conf.AdvancedTooltip
-            ? $"{Core.Tr.Get(key, def)}\n--\n{Core.Tr.Get(advKey, advDef)}"
-            : Core.Tr.Get(key, def);
+    private static void AttachCardTitleLocalization(RectTransform cardRect, string key, string fallback) {
+        var title = cardRect.Find("Header/TitleTrigger/TitleText");
+        if (title != null) {
+            title.gameObject.AddComponent<TextLocalization>().Init(key, fallback, Core.Tr);
+        }
+    }
+
+    private static string TooltipText(string key, string def)
+        => Core.Tr.Get(key, def);
 
     private static void AddUiHideToggle(Transform parent, bool defaultValue, bool value, Action<bool> set,
         string localizationKey, string fallback, string id, string tooltip) {
@@ -257,13 +268,27 @@ public static class MainUI {
             } });
         toggle.EnabledWhen = () => MainCore.IsModEnabled;
         toggle.Label.gameObject.AddComponent<TextLocalization>().Init(localizationKey, fallback, Core.Tr);
-        toggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => tooltip);
+        toggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => Core.Tr.Get("DESC_" + localizationKey, tooltip));
         objects[toggle.Id] = toggle;
     }
 
     private static void UpdateInputBlockerState(bool enable) {
         if (_inputBlockerObject != null) {
             _inputBlockerObject.SetActive(enable);
+        }
+    }
+
+    private sealed class SelectionBlocker : MonoBehaviour {
+        private void OnEnable() => ClearGameSelection();
+        private void LateUpdate() => ClearGameSelection();
+
+        private static void ClearGameSelection() {
+            var es = EventSystem.current;
+            if(es == null) return;
+            var selected = es.currentSelectedGameObject;
+            if(selected != null && UICore.CanvasObj != null && !selected.transform.IsChildOf(UICore.CanvasObj.transform)) {
+                es.SetSelectedGameObject(null);
+            }
         }
     }
 }

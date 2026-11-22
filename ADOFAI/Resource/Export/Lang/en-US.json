@@ -6,10 +6,6 @@
       "OVERLAYER"
     ],
     "ADOFAI": "ADOFAI",
-    "ADV_DESC_BLOCK_INPUT_WHEN_OPENED": "Hooks into ADOFAI's input architecture across 4 distinct layers:\n\n1. Async Input: Patches scrPlayer.ValidInputWasTriggered and clears key masks in AsyncInputManager.\n2. Legacy Input: Patches RDInputType_Keyboard.CheckKeyState to block editing and mouse input.\n3. Input Method: Intercepts OptionsPanelsCLS.CheckInputs to suppress menu input events.\n4. Direct Input: Uses Transpiler on level select Update methods to redirect UnityEngine.Input calls to custom wrappers.\n\nAlso creates a full-screen Raycast target (EmptyGraphic) behind the UI to block UI-level interactions",
-    "ADV_DESC_HIDE_TITLE": "Controls the unused static flag 'GCS.d_dontShowTitles' in game memory.\n\nADOFAI's codebase contains logic that reads 'd_dontShowTitles' to hide level titles during gameplay,\nbut the game never assigns a value to this field anywhere.\n\nThis option exposes control over that field directly,\nenabling native title hiding without needing additional patches",
-    "ADV_DESC_LINUX_TEXT_INPUT_FIX": "Prevents Linux Unity builds from double-processing input caused\nby OS text events and physical key events firing simultaneously.\n\nThe Process method tracks frame counts and pending states to\npass only the first arriving event of a pair while dropping duplicates.\n\nIt also resolves corrupted Shift and CapsLock inputs\nby analyzing key codes and modifier states via bitwise operations to recalculate the exact ASCII characters",
-    "ADV_DESC_SHOW_AUTOPLAY_JUDGMENT": "Patches scrPlayer.Hit method using Transpiler.\n\nOriginal scrPlayer.Hit checks 'this.auto' field\nto force hit error meter values to 0.0f (Perfect)\nduring AutoPlay.\nThe Transpiler scans IL instructions for Ldarg_0\nfollowed by Ldfld 'auto' or Call 'get_auto',\nand replaces them with Ldc_I4_0 and Nop.\n\nThis forces the auto check to evaluate as false,\nallowing the Error Meter to process actual angle diffs\nand margin scales",
     "ALLOWED_SPECIAL_KEYS": "Allowed Hit Keys",
     "DESC_ALLOW_SPECIAL_KEY": "Lets this key count as a hit key (the game ignores it by default)",
     "ALLOW_KEY_LEFTALT": "Left Alt",
@@ -29,19 +25,21 @@
     "SHOW_AUTOPLAY_JUDGMENT": "Show Autoplay Judgment",
     "LINUX_TEXT_INPUT_FIX": "Linux Text Input Fix",
     "FILE_FEATURE": "File Feature",
-    "DESC_FILE_FEATURE": "Stores anything per map into Overlayer_Attempts.json next to it",
-    "ADV_DESC_FILE_FEATURE": "Loads the file when a level loads and saves on every play.\n\nPowers the FileAttempts and FileTileAttempts tags.",
+    "DESC_FILE_FEATURE": "Stores per-map data in Overlayer_Attempts.json next to the level",
     "LAZY_PATCHES": "Lazy Patches",
     "DESC_LAZY_PATCHES": "Apply game patches only when their tags are used (recommended)",
-    "ADV_DESC_LAZY_PATCHES": "Lazy keeps startup fast and leaves game code alone until a tag needs its patch, releasing it once unused.\n\nIf you're making overlays with lots of tags, turning this off to apply everything at game start may be better.",
     "LAZY_ACCESS": "Lazy Access",
     "DESC_LAZY_ACCESS": "Resolve game members on first use instead of at startup",
-    "ADV_DESC_LAZY_ACCESS": "Lazy access skips the startup scan and finds each game member the first time a tag reads it.\n\nTurn it off to resolve everything up front: slower start, but failures show up immediately instead of mid-game.",
     "UI_OPTIONS": "UI",
     "HIDE_ALL": "Hide All",
+    "DESC_HIDE_ALL": "Hides the entire game HUD and editor UI. Overlayer UI remains visible.",
     "HIDE_AUTOPLAY_STATUS": "Hide Autoplay Status",
+    "DESC_HIDE_AUTOPLAY_STATUS": "Hides only ADOFAI's small Autoplay status text. Other HUD and editor UI remain visible.",
     "HIDE_BUILD_TEXT": "Hide Build Text",
+    "DESC_HIDE_BUILD_TEXT": "Hides the beta/build label.",
     "HIDE_PAUSE": "Hide Pause",
-    "HIDE_EDITOR_ICONS": "Hide Editor Icons"
+    "DESC_HIDE_PAUSE": "Hides the pause button and the Space: Pause hint.",
+    "HIDE_EDITOR_ICONS": "Hide Editor Icons",
+    "DESC_HIDE_EDITOR_ICONS": "Hides the editor difficulty, autoplay, no-fail, and key-limiter icons."
   }
 }
