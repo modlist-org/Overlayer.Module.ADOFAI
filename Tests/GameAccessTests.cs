@@ -1,4 +1,5 @@
 using Overlayer.Module.ADOFAI;
+using Overlayer.Module.ADOFAI.Patch;
 using Overlayer.Utility.Access;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -51,8 +52,8 @@ public sealed class GameAccessTests {
         if(!string.IsNullOrEmpty(env) && Directory.Exists(env)) return env;
         string dir = AppContext.BaseDirectory;
         for(int i = 0; i < 8 && dir != null; i++) {
-            string props = Path.Combine(dir, "ADOFAI", "Directory.Build.props");
-            if(File.Exists(props)) {
+            foreach(string props in new[] { Path.Combine(dir, "Directory.Build.props"), Path.Combine(dir, "ADOFAI", "Directory.Build.props") }) {
+                if(!File.Exists(props)) continue;
                 string text = File.ReadAllText(props);
                 string gamePath = Regex.Match(text, @"<GamePath>(.*?)</GamePath>").Groups[1].Value;
                 string gameData = Regex.Match(text, @"<GameData>(.*?)</GameData>").Groups[1].Value;
@@ -101,5 +102,41 @@ public sealed class GameAccessTests {
         Assert.NotNull(GameAccess.HitMarginType);
         Assert.NotNull(GameAccess.ParseHitMargin("XPerfect"));
         Assert.Null(GameAccess.ParseHitMargin("NoSuchMargin_xyz"));
+    }
+
+    [Fact]
+    public void AllInputBlockTargets_ResolveAgainstRealGame() {
+        EnsureGame();
+        if(_gameAssembly == null) {
+            _output.WriteLine($"SKIPPED: {_skipReason}");
+            return;
+        }
+
+        var errors = new List<string>();
+        var targets = InputBlockTargets.AsyncInputTargets
+            .Append(InputBlockTargets.LegacyInputTarget)
+            .Append(InputBlockTargets.InputKeysTarget)
+            .Concat(InputBlockTargets.BoolBlockMethods)
+            .Concat(InputBlockTargets.IntBlockMethods)
+            .Concat(InputBlockTargets.Vector2BlockMethods)
+            .Concat(InputBlockTargets.BlockMethods)
+            .Concat(InputBlockTargets.DirectInputs);
+
+        foreach(var target in targets) {
+            var type = SafeAccess.FindType(target.TypeName);
+            if(type == null) {
+                errors.Add($"{target.TypeName}.{target.MethodName}: type not found");
+                continue;
+            }
+            BindingFlags bf = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            if(target.AllowStatic) bf |= BindingFlags.Static;
+            var matches = type.GetMethods(bf).Where(m => m.Name == target.MethodName).ToArray();
+            if(matches.Length != 1) {
+                errors.Add($"{target.TypeName}.{target.MethodName}: expected 1 match, found {matches.Length}");
+            }
+        }
+
+        Assert.True(errors.Count == 0,
+            "Invalid input block targets:\n" + string.Join("\n", errors));
     }
 }

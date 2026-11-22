@@ -40,6 +40,12 @@ public class Core : OverlayerModule {
     private void OnLanguageChanged(string lang)
         => Tr.Language = lang;
 
+    private static void OnTrLoadEnd(TranslationFailState _)
+        => TextLocalization.RefreshAll();
+
+    private static void OnTrLanguageChanged(string _)
+        => TextLocalization.RefreshAll();
+
     private const string SupportedGameVersionPrefix = "3.4";
 
     private static void CheckGameVersion() {
@@ -79,12 +85,14 @@ public class Core : OverlayerModule {
 
     public override void OnInitialize() {
         Tr.SetLog(Logger.Msg);
+        Tr.Language = MainCore.Tr.Language;
+        Tr.OnLoadEnd += OnTrLoadEnd;
+        Tr.OnLanguageChanged += OnTrLanguageChanged;
 
         MainCore.Tr.OnLoadStart += LoadTr;
         MainCore.Tr.OnLanguageChanged += OnLanguageChanged;
 
         LoadTr();
-        Tr.Language = MainCore.Tr.Language;
 
         ConfigFile.Load();
         SafeAccess.ModeOverride = Config.LazyAccess ? SafeResolveMode.Lazy : null;
@@ -126,28 +134,27 @@ public class Core : OverlayerModule {
         GameAccess.DontShowTitles.TrySet(null, Config.HideTitle);
 
         SafePatchController.Add(new SP_BlockAsyncInput());
+        SafePatchController.Add(new SP_BlockAsyncUpdateInput());
         SafePatchController.Add(new SP_BlockLegacyInput());
+        SafePatchController.Add(new SP_BlockInputKeys());
         // RDInput is what menus, pause and gameplay actually read. Blocking its
         // gate covers keyboard, mouse, gamepad and the async path in one place;
         // the per-type patches above/below keep direct callers quiet too.
-        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "GetState"));
-        SafePatchController.Add(new SP_BlockIntMethod("RDInput", "GetMain"));
-        SafePatchController.Add(new SP_BlockVector2Method("RDInput", "GetPosition"));
-        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "get_holdingControl"));
-        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "get_holdingShift"));
-        SafePatchController.Add(new SP_BlockBoolMethod("RDInput", "get_holdingAlt"));
-        SafePatchController.Add(new SP_BlockVector2Method("RDInput", "get_mouseScrollDelta"));
-        SafePatchController.Add(new SP_BlockIntMethod("RDInputType_AsyncKeyboard", "Main"));
-        SafePatchController.Add(new SP_BlockBoolMethod("RDInputType_AsyncKeyboard", "CheckKeyState"));
-        SafePatchController.Add(new SP_BlockBoolMethod("RDEditorUtils", "CheckForKeyCombo"));
-        SafePatchController.Add(new SP_BlockBoolMethod("scrPlayer", "ValidInputWasReleased"));
-        SafePatchController.Add(new SP_BlockInputKeys());
-        SafePatchController.Add(new SP_BlockInputMethod("OptionsPanelsCLS", "CheckInputs"));
-        SafePatchController.Add(new SP_BlockDirectInput("scnLevelSelect", "Update"));
-        SafePatchController.Add(new SP_BlockDirectInput("scnLevelSelectTaro", "Update"));
-        SafePatchController.Add(new SP_BlockDirectInput("scnTaroMenu2", "Update"));
-        SafePatchController.Add(new SP_BlockDirectInput("scnTaroMenu3", "Update"));
-        SafePatchController.Add(new SP_BlockDirectInput("scrController", "Update"));
+        foreach(var target in InputBlockTargets.BoolBlockMethods) {
+            SafePatchController.Add(new SP_BlockBoolMethod(target.TypeName, target.MethodName, target.AllowStatic));
+        }
+        foreach(var target in InputBlockTargets.IntBlockMethods) {
+            SafePatchController.Add(new SP_BlockIntMethod(target.TypeName, target.MethodName, target.AllowStatic));
+        }
+        foreach(var target in InputBlockTargets.Vector2BlockMethods) {
+            SafePatchController.Add(new SP_BlockVector2Method(target.TypeName, target.MethodName, target.AllowStatic));
+        }
+        foreach(var target in InputBlockTargets.BlockMethods) {
+            SafePatchController.Add(new SP_BlockInputMethod(target.TypeName, target.MethodName, target.AllowStatic));
+        }
+        foreach(var target in InputBlockTargets.DirectInputs) {
+            SafePatchController.Add(new SP_BlockDirectInput(target.TypeName, target.MethodName, target.AllowStatic));
+        }
         SafePatchController.Add(new SP_LinuxTMPKeyInput());
         SafePatchController.Add(new SP_LinuxLegacyKeyInput());
         SafePatchController.Add(new SP_ShowAutoJudgment());
@@ -174,6 +181,7 @@ public class Core : OverlayerModule {
                 foreach(var patch in SafePatchController.Get<SP_LinuxTMPKeyInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_LinuxLegacyKeyInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockAsyncInput>()) patch.Apply();
+                foreach(var patch in SafePatchController.Get<SP_BlockAsyncUpdateInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockLegacyInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockInputMethod>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockBoolMethod>()) patch.Apply();
@@ -206,9 +214,13 @@ public class Core : OverlayerModule {
             return camobj as UnityEngine.Camera;
         };
 
-        MainUI.CreateInputBlocker(UICore.CanvasObj.transform);
-        MainUI.CreateMenu(UICore.MenuContent);
-        MainUI.CreatePage(PageFactory.CreatePageBase(100));
+        if(UICore.CanvasObj != null && UICore.MenuContent != null && PageFactory.PagesContaner != null && O5KitAdapters.Ctx != null) {
+            MainUI.CreateInputBlocker(UICore.CanvasObj.transform);
+            MainUI.CreateMenu(UICore.MenuContent);
+            MainUI.CreatePage(PageFactory.CreatePageBase(100));
+        } else {
+            Logger.Wrn("Overlayer UI is not initialized; skipping ADOFAI UI registration.");
+        }
     }
 
     public override void OnDispose() {
@@ -241,6 +253,8 @@ public class Core : OverlayerModule {
 
         MainCore.Tr.OnLoadStart -= LoadTr;
         MainCore.Tr.OnLanguageChanged -= OnLanguageChanged;
+        Tr.OnLoadEnd -= OnTrLoadEnd;
+        Tr.OnLanguageChanged -= OnTrLanguageChanged;
 
         ConfigFile.Save();
     }
@@ -278,6 +292,7 @@ public class Core : OverlayerModule {
     private static void RemoveModulePatches() {
         var types = new System.Type[] {
             typeof(Patch.SP_BlockAsyncInput),
+            typeof(Patch.SP_BlockAsyncUpdateInput),
             typeof(Patch.SP_BlockLegacyInput),
             typeof(Patch.SP_BlockInputMethod),
             typeof(Patch.SP_BlockBoolMethod),

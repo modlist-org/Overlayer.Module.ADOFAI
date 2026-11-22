@@ -26,6 +26,7 @@
     <Compile Include="..\..\Overlayer\Overlayer\Utility\Access\SafeAccess.cs" />
     <Compile Include="..\..\Overlayer\Overlayer\Utility\Access\SafeMember.cs" />
     <Compile Include="..\ADOFAI\GameAccess.cs" />
+    <Compile Include="..\ADOFAI\Patch\InputBlockTargets.cs" />
   </ItemGroup>
 
 </Project>
