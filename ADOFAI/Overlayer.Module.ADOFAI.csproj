@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <Import Project="../../Overlayer/Directory.Build.props" Condition="'$(GamePath)' == '' and Exists('../../Overlayer/Directory.Build.props')" />
+
     <PropertyGroup>
         <TargetFramework>netstandard2.1</TargetFramework>
         <Nullable>enable</Nullable>
