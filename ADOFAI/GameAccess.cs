@@ -124,6 +124,8 @@ public static class GameAccess {
     public static readonly SafeMember<object> FrameKeyUpMask = new(new("AsyncInputManager", "frameDependentKeyUpMask"));
 
 
+    // The language picked in the game's options (the system language until one is picked).
+    public static readonly SafeMember<UnityEngine.SystemLanguage> GameLanguage = new(new("Persistence", "language"));
     public static readonly SafeMember<object> RDStringGet = new(new("RDString", "Get"));
     public static readonly SafeMember<object> FontDataForLanguage = new(new("RDString", "GetFontDataForLanguage"));
     public static readonly SafeMember<object> RemoveRichTagsFn = new(new("RDUtils", "RemoveRichTags"));

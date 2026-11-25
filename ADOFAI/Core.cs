@@ -336,6 +336,31 @@ public class Core : OverlayerModule {
         return buffer.ToArray();
     }
 
+    // Overlayer starts in the game's language on a fresh install; Overlayer ignores codes it has
+    // no translation for, and anything not listed here stays English.
+    public override string? GetPreferredLanguage() {
+        if(!GameAccess.GameLanguage.TryGet(null, out var language)) {
+            return null;
+        }
+        return language switch {
+            SystemLanguage.Korean => "ko-KR",
+            SystemLanguage.Chinese or SystemLanguage.ChineseSimplified => "zh-CN",
+            SystemLanguage.ChineseTraditional => "zh-TW",
+            SystemLanguage.Japanese => "ja-JP",
+            SystemLanguage.Vietnamese => "vi-VN",
+            SystemLanguage.Spanish => "es-ES",
+            SystemLanguage.Portuguese => "pt-BR",
+            SystemLanguage.French => "fr-FR",
+            SystemLanguage.German => "de-DE",
+            SystemLanguage.Russian => "ru-RU",
+            SystemLanguage.Polish => "pl-PL",
+            SystemLanguage.Romanian => "ro-RO",
+            SystemLanguage.Czech => "cs-CZ",
+            SystemLanguage.Turkish => "tr-TR",
+            _ => null,
+        };
+    }
+
     public override string Name => Info.Name;
     public override string Author => Info.Author;
     public override string Version => Info.Version;
