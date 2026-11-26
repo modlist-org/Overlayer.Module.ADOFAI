@@ -56,20 +56,6 @@ public static class MainUI {
            .gameObject.AddComponent<TextLocalization>()
            .Init("ADOFAI", "ADOFAI", Core.Tr);
 
-        if (Application.platform == RuntimePlatform.LinuxPlayer) {
-            O5Toggle linuxTextInputToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "linux_text_input_fix", new O5ToggleOptions { DefaultValue = defSet.LinuxTextInputFix, Value = Core.Config.LinuxTextInputFix, Text = "Linux Text Input Fix", OnChanged = toggle => {
-                    Core.Config.LinuxTextInputFix = toggle;
-                    Core.ConfigFile.RequestSave();
-
-                    ApplyState(SafePatchController.Get<SP_LinuxTMPKeyInput>(), toggle);
-                    ApplyState(SafePatchController.Get<SP_LinuxLegacyKeyInput>(), toggle);
-                } });
-            linuxTextInputToggle.EnabledWhen = () => MainCore.IsModEnabled;
-            linuxTextInputToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LINUX_TEXT_INPUT_FIX", "Linux Text Input Fix", Core.Tr);
-            objects[linuxTextInputToggle.Id] = linuxTextInputToggle;
-            linuxTextInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LINUX_TEXT_INPUT_FIX", "Fixes duplicate characters and Shift-modified text input on Linux"));
-        }
-
         O5Toggle blockInputToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "block_input_when_opened", new O5ToggleOptions { DefaultValue = defSet.BlockInputWhenOpened, Value = Core.Config.BlockInputWhenOpened, Text = "Block Input When Opened", OnChanged = toggle => {
                 Core.Config.BlockInputWhenOpened = toggle;
                 Core.ConfigFile.RequestSave();

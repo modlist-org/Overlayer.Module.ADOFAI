@@ -155,8 +155,6 @@ public class Core : OverlayerModule {
         foreach(var target in InputBlockTargets.DirectInputs) {
             SafePatchController.Add(new SP_BlockDirectInput(target.TypeName, target.MethodName, target.AllowStatic));
         }
-        SafePatchController.Add(new SP_LinuxTMPKeyInput());
-        SafePatchController.Add(new SP_LinuxLegacyKeyInput());
         SafePatchController.Add(new SP_ShowAutoJudgment());
         SpecialKeys.Refresh();
         SafePatchController.Add(new SP_AllowSpecialKeys());
@@ -178,8 +176,6 @@ public class Core : OverlayerModule {
             if(!Config.LazyPatches) {
                 SafePatchController.ApplyAll();
             } else {
-                foreach(var patch in SafePatchController.Get<SP_LinuxTMPKeyInput>()) patch.Apply();
-                foreach(var patch in SafePatchController.Get<SP_LinuxLegacyKeyInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockAsyncInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockAsyncUpdateInput>()) patch.Apply();
                 foreach(var patch in SafePatchController.Get<SP_BlockLegacyInput>()) patch.Apply();
@@ -300,8 +296,6 @@ public class Core : OverlayerModule {
             typeof(Patch.SP_BlockVector2Method),
             typeof(Patch.SP_BlockInputKeys),
             typeof(Patch.SP_BlockDirectInput),
-            typeof(Patch.SP_LinuxTMPKeyInput),
-            typeof(Patch.SP_LinuxLegacyKeyInput),
             typeof(Patch.SP_ShowAutoJudgment),
             typeof(Patch.SP_AllowSpecialKeys),
             typeof(Patch.SP_AllowSpecialKeysAsync),

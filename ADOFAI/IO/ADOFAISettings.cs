@@ -7,7 +7,6 @@ namespace Overlayer.Module.ADOFAI.IO;
 
 public sealed class ADOFAISettings : ISettingsFile {
     public bool ShowAutoplayJudgment = false;
-    public bool LinuxTextInputFix = true;
     public bool HideTitle = false;
     public bool BlockInputWhenOpened = true;
     public HashSet<string> AllowedSpecialKeys = ["RightAlt"];
@@ -23,7 +22,6 @@ public sealed class ADOFAISettings : ISettingsFile {
     public JToken Serialize() {
         return new JObject {
             [nameof(ShowAutoplayJudgment)] = ShowAutoplayJudgment,
-            [nameof(LinuxTextInputFix)] = LinuxTextInputFix,
             [nameof(HideTitle)] = HideTitle,
             [nameof(BlockInputWhenOpened)] = BlockInputWhenOpened,
             [nameof(AllowedSpecialKeys)] = new JArray(AllowedSpecialKeys),
@@ -40,7 +38,6 @@ public sealed class ADOFAISettings : ISettingsFile {
 
     public void Deserialize(JToken token) {
         ShowAutoplayJudgment = Read(token, nameof(ShowAutoplayJudgment), ShowAutoplayJudgment);
-        LinuxTextInputFix = Read(token, nameof(LinuxTextInputFix), LinuxTextInputFix);
         HideTitle = Read(token, nameof(HideTitle), HideTitle);
         BlockInputWhenOpened = Read(token, nameof(BlockInputWhenOpened), BlockInputWhenOpened);
         if(token[nameof(AllowedSpecialKeys)] is JArray keys) {
