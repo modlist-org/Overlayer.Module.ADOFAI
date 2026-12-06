@@ -12,23 +12,25 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <!-- O5Kit (UI + input toolkit): prefer Overlayer's built O5Kit.1.0.dll so PostBuild never downgrades UserLibs to a stale O5kitdll copy. -->
+        <!-- O5Kit (UI + input toolkit): prefer Overlayer's built O5Kit.1.1.dll so PostBuild never downgrades UserLibs to a stale O5kitdll copy. -->
         <O5KitDll>$(MSBuildProjectDirectory)/../../O5kitdll</O5KitDll>
-        <O5KitAssembly Condition="'$(O5KitAssembly)' == '' and Exists('$(OverlayerPath)/bin/Release_ML/netstandard2.1/O5Kit.1.0.dll')">$(OverlayerPath)/bin/Release_ML/netstandard2.1/O5Kit.1.0.dll</O5KitAssembly>
-        <O5KitAssembly Condition="'$(O5KitAssembly)' == ''">$(O5KitDll)/O5Kit.1.0.dll</O5KitAssembly>
+        <O5KitAssembly Condition="'$(O5KitAssembly)' == '' and Exists('$(OverlayerPath)/bin/Release_ML/netstandard2.0/O5Kit.1.1.dll')">$(OverlayerPath)/bin/Release_ML/netstandard2.0/O5Kit.1.1.dll</O5KitAssembly>
+        <O5KitAssembly Condition="'$(O5KitAssembly)' == ''">$(O5KitDll)/O5Kit.1.1.dll</O5KitAssembly>
         <UnityPath Condition="'$(UnityPath)' == '' and Exists('/home/kkitut/.local/share/Steam/steamapps/common/Melatonin/Melatonin_Data/Managed/UnityEngine.CoreModule.dll')">/home/kkitut/.local/share/Steam/steamapps/common/Melatonin/Melatonin_Data/Managed</UnityPath>
         <UnityPath Condition="'$(UnityPath)' == ''">$(GamePath)/$(GameData)/Managed</UnityPath>
+        <HarmonyPath Condition="'$(HarmonyPath)' == '' and Exists('$(GamePath)/MelonLoader/net35/0Harmony.dll')">$(GamePath)/MelonLoader/net35/0Harmony.dll</HarmonyPath>
+        <HarmonyPath Condition="'$(HarmonyPath)' == ''">$(GamePath)/UnityModManager/0Harmony.dll</HarmonyPath>
     </PropertyGroup>
 
     <ItemGroup>
-        <Reference Include="O5Kit.1.0">
+        <Reference Include="O5Kit.1.1">
             <HintPath>$(O5KitAssembly)</HintPath>
         </Reference>
     </ItemGroup>
 	
     <ItemGroup>
-		<Reference Include="Overlayer" HintPath="$(OverlayerPath)/bin/Release_ML/netstandard2.1/Overlayer.dll" />
-        <Reference Include="0Harmony" HintPath="$(GamePath)/MelonLoader/net35/0Harmony.dll" />
+		<Reference Include="Overlayer" HintPath="$(OverlayerPath)/bin/Release_ML/netstandard2.0/Overlayer.dll" />
+        <Reference Include="0Harmony" HintPath="$(HarmonyPath)" />
         <Reference Include="Accessibility" HintPath="$(GamePath)/$(GameData)/Managed/Accessibility.dll" />
         <Reference Include="DemiLib" HintPath="$(GamePath)/$(GameData)/Managed/DemiLib.dll" />
         <Reference Include="DOTween" HintPath="$(GamePath)/$(GameData)/Managed/DOTween.dll" />
@@ -164,8 +166,8 @@
 	<Target Name="PostBuild" AfterTargets="Build" Condition="'$(SkipPostBuild)' != 'true'">
         <MakeDir Directories="$(GamePath)/UserLibs" Condition="'$(TargetPath)' != ''" />
         <Copy Condition="'$(TargetPath)' != ''" SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)/UserLibs" SkipUnchangedFiles="true" />
-        <Copy SourceFiles="$(TargetDir)O5Kit.1.0.dll" DestinationFolder="$(GamePath)/UserLibs" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)O5Kit.1.0.dll')" />
-        <Copy SourceFiles="$(O5KitDll)/O5KitNative.win.dll;$(O5KitDll)/O5KitNative.linux.so;$(O5KitDll)/O5KitNative.mac.dylib" DestinationFolder="$(GamePath)/UserLibs" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="$(TargetDir)O5Kit.1.1.dll" DestinationFolder="$(GamePath)/UserLibs" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)O5Kit.1.1.dll')" />
+        <Copy SourceFiles="$(O5KitDll)/O5KitNative.win.dll;$(O5KitDll)/O5KitNative.linux.so;$(O5KitDll)/O5KitNative.mac.dylib" DestinationFolder="$(GamePath)/UserLibs" SkipUnchangedFiles="true" Condition="Exists('$(O5KitDll)/O5KitNative.win.dll')" />
 
 		<ItemGroup>
 			<ExportFiles Include="Resource/Export/**/*.*" />
@@ -181,7 +183,7 @@
         </PropertyGroup>
         <MakeDir Directories="$(BuildOutputDir)\UserLibs" Condition="'$(TargetPath)' != ''" />
         <Copy Condition="'$(TargetPath)' != ''" SourceFiles="$(TargetPath)" DestinationFolder="$(BuildOutputDir)\UserLibs" SkipUnchangedFiles="true" />
-        <Copy SourceFiles="$(TargetDir)O5Kit.1.0.dll" DestinationFolder="$(BuildOutputDir)\UserLibs" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)O5Kit.1.0.dll')" />
+        <Copy SourceFiles="$(TargetDir)O5Kit.1.1.dll" DestinationFolder="$(BuildOutputDir)\UserLibs" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)O5Kit.1.1.dll')" />
         <MakeDir Directories="$(BuildOutputDir)\UserData\Overlayer\Module\ADOFAI" />
         <Copy SourceFiles="@(ExportFiles)" DestinationFiles="@(ExportFiles->'$(BuildOutputDir)\UserData\Overlayer\Module\ADOFAI\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     </Target>
