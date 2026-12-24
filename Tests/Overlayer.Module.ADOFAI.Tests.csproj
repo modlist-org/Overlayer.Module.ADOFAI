@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
       <PrivateAssets>all</PrivateAssets>
@@ -25,7 +26,10 @@
   <ItemGroup>
     <Compile Include="..\..\Overlayer\Overlayer\Utility\Access\SafeAccess.cs" />
     <Compile Include="..\..\Overlayer\Overlayer\Utility\Access\SafeMember.cs" />
+    <Compile Include="..\..\Overlayer\Overlayer\IO\Interface\ISettingsFile.cs" />
     <Compile Include="..\ADOFAI\GameAccess.cs" />
+    <Compile Include="..\ADOFAI\IO\File\FileData.cs" />
+    <Compile Include="..\ADOFAI\IO\File\FileStore.cs" />
     <Compile Include="..\ADOFAI\Patch\InputBlockTargets.cs" />
   </ItemGroup>
 

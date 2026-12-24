@@ -116,10 +116,10 @@ public static class Status {
     public static bool IsNewMap => !FileStoreState.Current.HasRecord && !FileStore.HasGameRecord();
 
     [Tag(Desc = "Last hit timing (ms)")]
-    [NeedsPatch(typeof(Patch.SP_RecordTiming), typeof(Patch.SP_ResetTagState))]
+    [NeedsPatch(typeof(Patch.SP_RecordTiming), typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
     public static double TimingMs => !Core.IsPlaying ? double.NaN : GameplayState.Timing;
     [Tag(Desc = "Average hit timing (ms)")]
-    [NeedsPatch(typeof(Patch.SP_RecordTiming), typeof(Patch.SP_ResetTagState))]
+    [NeedsPatch(typeof(Patch.SP_RecordTiming), typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
     public static double TimingAvgMs => !Core.IsPlaying ? double.NaN : GameplayState.TimingAverage;
     [Tag(Desc = "Timing Window Scale")] public static double MarginScale {
         get {
@@ -155,12 +155,29 @@ public static class Status {
 
         internal static double TimingAverage => Timings.Count == 0 ? 0 : TimingSum / Timings.Count;
 
+        // The game cleared its judgments: a level scene was loaded, or the editor started playing.
         internal static void Reset() {
-            Timing = 0;
+            ResetTiming();
+            DeathSongPosition = null;
+            if(GameAccess.Editor != null) BestProgress = 0;
+        }
+
+        private static string bestLevel;
+
+        // Every start and retry. Custom levels retry in place, without a Reset.
+        internal static void StartRun() {
+            DeathSongPosition = null;
+            if(GameAccess.CheckpointNum.Get(null) == 0) ResetTiming();
+            string level = GameAccess.LevelPath.Get(GameAccess.Game) ?? GameAccess.SceneName.Get(null);
+            if(level == bestLevel) return;
+            bestLevel = level;
             BestProgress = 0;
+        }
+
+        private static void ResetTiming() {
+            Timing = 0;
             TimingSum = 0;
             Timings.Clear();
-            DeathSongPosition = null;
         }
     }
 }

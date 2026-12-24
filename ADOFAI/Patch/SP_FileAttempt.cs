@@ -28,6 +28,7 @@ public class SP_FileAttemptPlay() : SafeConditionalPatch(nameof(SP_FileAttemptPl
         .GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
 
     private static void PostfixImpl(int seqID) {
+        FileStoreState.Current.EnsureLoaded();
         FileStoreState.Current.Data.Increase(seqID);
         FileRunState.Start(seqID);
         FileStoreState.Current.Save();

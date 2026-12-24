@@ -80,15 +80,15 @@ public class SP_DeathFreeze2() : SafeConditionalPatch(nameof(SP_DeathFreeze2)) {
     }
 }
 
-public sealed class SP_DeathThaw() : SafeConditionalPatch(nameof(SP_DeathThaw)) {
+public sealed class SP_RevertToCheckpoint() : SafeConditionalPatch(nameof(SP_RevertToCheckpoint)) {
     protected override bool ShouldApply() => true;
 
     // Every start and retry goes through here; Reset is skipped by checkpoint and in-place retries.
     protected override MethodBase GetTargetMethod()
         => SafePatch.GetMethodSafe("scrMarginTracker", "RevertToLastCheckpoint");
 
-    protected override HarmonyMethod Postfix() => new HarmonyMethod(typeof(SP_DeathThaw)
+    protected override HarmonyMethod Postfix() => new HarmonyMethod(typeof(SP_RevertToCheckpoint)
         .GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
 
-    private static void PostfixImpl() => Status.GameplayState.DeathSongPosition = null;
+    private static void PostfixImpl() => Status.GameplayState.StartRun();
 }

@@ -161,7 +161,7 @@ public class Core : OverlayerModule {
         SafePatchController.Add(new SP_AllowSpecialKeysAsync());
         SafePatchController.Add(new SP_ResetTagState());
         SafePatchController.Add(new SP_RecordTiming());
-        SafePatchController.Add(new SP_DeathThaw());
+        SafePatchController.Add(new SP_RevertToCheckpoint());
         SafePatchController.Add(new SP_FloorDataVersion());
         SafePatchController.Add(new SP_FailHistoryLoad());
         SafePatchController.Add(new SP_FailHistoryRecord());
@@ -310,7 +310,7 @@ public class Core : OverlayerModule {
             typeof(Patch.SP_AllowSpecialKeysAsync),
             typeof(Patch.SP_ResetTagState),
             typeof(Patch.SP_RecordTiming),
-            typeof(Patch.SP_DeathThaw),
+            typeof(Patch.SP_RevertToCheckpoint),
             typeof(Patch.SP_FloorDataVersion),
             typeof(Patch.SP_FailHistoryLoad),
             typeof(Patch.SP_FailHistoryRecord),

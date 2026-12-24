@@ -23,7 +23,7 @@
     "HIDE_TITLE": "Hide Title",
     "SHOW_AUTOPLAY_JUDGMENT": "Show Autoplay Judgment",
     "FILE_FEATURE": "File Feature",
-    "DESC_FILE_FEATURE": "Stores per-map data in Overlayer_Attempts.json next to the level",
+    "DESC_FILE_FEATURE": "Stores per-map data in Overlayer_File.json next to the level",
     "LAZY_PATCHES": "Lazy Patches",
     "DESC_LAZY_PATCHES": "Apply game patches only when their tags are used (recommended)",
     "LAZY_ACCESS": "Lazy Access",

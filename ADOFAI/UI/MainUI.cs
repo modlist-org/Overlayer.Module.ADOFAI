@@ -1,6 +1,7 @@
 using Overlayer.Localization;
 using Overlayer.Compat;
 using Overlayer.Module.ADOFAI.IO;
+using Overlayer.Module.ADOFAI.IO.File;
 using Overlayer.Module.ADOFAI.Patch;
 using Overlayer.Patch.Safe;
 using Overlayer.Core;
@@ -159,11 +160,12 @@ public static class MainUI {
                 ApplyState(SafePatchController.Get<SP_FileRunFail>(), toggle);
                 ApplyState(SafePatchController.Get<SP_FileRunFail2>(), toggle);
                 ApplyState(SafePatchController.Get<SP_FileRunWin>(), toggle);
+                if(toggle) FileStoreState.Current.EnsureLoaded();
             } });
         fileAttemptToggle.EnabledWhen = () => MainCore.IsModEnabled;
         fileAttemptToggle.Label.gameObject.AddComponent<TextLocalization>().Init("FILE_FEATURE", "File Feature", Core.Tr);
         objects[fileAttemptToggle.Id] = fileAttemptToggle;
-        fileAttemptToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_FILE_FEATURE", "Stores per-map data in Overlayer_Attempts.json next to the level"));
+        fileAttemptToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_FILE_FEATURE", "Stores per-map data in Overlayer_File.json next to the level"));
 
         O5Toggle lazyPatchesToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "lazy_patches", new O5ToggleOptions { DefaultValue = defSet.LazyPatches, Value = Core.Config.LazyPatches, Text = "Lazy Patches", OnChanged = toggle => {
                 Core.Config.LazyPatches = toggle;

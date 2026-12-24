@@ -23,7 +23,7 @@
     "HIDE_TITLE": "隐藏标题",
     "SHOW_AUTOPLAY_JUDGMENT": "显示自动播放判定",
     "FILE_FEATURE": "文件功能",
-    "DESC_FILE_FEATURE": "将各谱面的数据保存在谱面旁的 Overlayer_Attempts.json 中",
+    "DESC_FILE_FEATURE": "将各谱面的数据保存在谱面旁的 Overlayer_File.json 中",
     "LAZY_PATCHES": "延迟补丁",
     "DESC_LAZY_PATCHES": "仅在使用对应标签时应用游戏补丁（推荐）",
     "LAZY_ACCESS": "延迟访问",

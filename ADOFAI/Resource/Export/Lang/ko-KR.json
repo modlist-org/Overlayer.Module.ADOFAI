@@ -23,7 +23,7 @@
     "HIDE_TITLE": "제목 숨기기",
     "SHOW_AUTOPLAY_JUDGMENT": "자동 플레이 판정 표시",
     "FILE_FEATURE": "파일 기능",
-    "DESC_FILE_FEATURE": "맵 옆 Overlayer_Attempts.json에 맵별 데이터를 저장합니다",
+    "DESC_FILE_FEATURE": "맵 옆 Overlayer_File.json에 맵별 데이터를 저장합니다",
     "LAZY_PATCHES": "지연 패치",
     "DESC_LAZY_PATCHES": "태그가 실제로 사용될 때만 게임 패치를 적용합니다 (권장)",
     "LAZY_ACCESS": "지연 접근",

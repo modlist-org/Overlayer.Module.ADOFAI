@@ -3,17 +3,28 @@ using System.IO;
 
 namespace Overlayer.Module.ADOFAI.IO.File;
 
-public sealed class FileStore {
+public sealed class FileStore(Func<string?> levelPath) {
     private const string FileName = "Overlayer_File.json";
     private const string LegacyFileName = "Overlayer_Attempts.json";
 
     public FileData Data { get; private set; } = new();
     public bool HasRecord { get; private set; }
 
+    private string? loadedPath;
+
+    /// <summary>
+    /// Loads the open level's file unless it is loaded already. The level can change without a load being seen:
+    /// the feature or Overlayer was off at the time, or the editor created or saved a level.
+    /// </summary>
+    public void EnsureLoaded() {
+        if(GetPath(FileName) != loadedPath) Load();
+    }
+
     public void Load() {
         Data = new();
         HasRecord = false;
-        string? path = GetPath();
+        string? path = GetPath(FileName);
+        loadedPath = path;
         if(path != null && System.IO.File.Exists(path)) {
             try {
                 Data.Deserialize(Newtonsoft.Json.Linq.JToken.Parse(System.IO.File.ReadAllText(path)));
@@ -24,7 +35,7 @@ public sealed class FileStore {
             }
         }
         if(!HasRecord) {
-            string? legacy = GetLegacyPath();
+            string? legacy = GetPath(LegacyFileName);
             if(legacy != null && System.IO.File.Exists(legacy)) {
                 try {
                     Data.Deserialize(Newtonsoft.Json.Linq.JToken.Parse(System.IO.File.ReadAllText(legacy)));
@@ -43,8 +54,9 @@ public sealed class FileStore {
     }
 
     public void Save() {
-        string? path = GetPath();
-        if(path == null) return;
+        string? path = GetPath(FileName);
+        // Never write one level's data into another level's folder.
+        if(path == null || path != loadedPath) return;
         try {
             System.IO.File.WriteAllText(path, Data.Serialize().ToString(Newtonsoft.Json.Formatting.None));
         } catch(Exception e) {
@@ -73,25 +85,15 @@ public sealed class FileStore {
             && attempts is int n && n > 0;
     }
 
-    private static string? GetPath() {
-        var scnGame = GameAccess.Game;
-        string level = scnGame == null ? null : GameAccess.LevelPath.Get(scnGame);
-        if(string.IsNullOrEmpty(level)) return null;
-        string? dir = System.IO.Path.GetDirectoryName(level);
-        return string.IsNullOrEmpty(dir) ? null : System.IO.Path.Combine(dir, FileName);
-    }
-
-    private static string? GetLegacyPath() {
-        var scnGame = GameAccess.Game;
-        string level = scnGame == null ? null : GameAccess.LevelPath.Get(scnGame);
-        if(string.IsNullOrEmpty(level)) return null;
-        string? dir = System.IO.Path.GetDirectoryName(level);
-        return string.IsNullOrEmpty(dir) ? null : System.IO.Path.Combine(dir, LegacyFileName);
+    private string? GetPath(string fileName) {
+        string? level = levelPath();
+        string? dir = string.IsNullOrEmpty(level) ? null : System.IO.Path.GetDirectoryName(level);
+        return string.IsNullOrEmpty(dir) ? null : System.IO.Path.Combine(dir, fileName);
     }
 }
 
 public static class FileStoreState {
-    public static readonly FileStore Current = new();
+    public static readonly FileStore Current = new(() => GameAccess.LevelPath.Get(GameAccess.Game));
 }
 
 public static class SessionAttemptState {

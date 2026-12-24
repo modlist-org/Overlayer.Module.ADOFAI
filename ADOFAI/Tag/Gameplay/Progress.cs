@@ -48,6 +48,7 @@ public static class Progress {
     [Tag(Desc = "Tile progress (%)")] public static double TileProgressPercent => TileProgress * 100d;
     [Tag(Desc = "Start progress (0-1)")] public static double StartProgress => !Core.IsPlaying ? double.NaN : (TotalTile == 0 ? 0 : (double)StartTile / TotalTile);
     [Tag(Desc = "Start progress (%)")] public static double StartProgressPercent => StartProgress * 100d;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
     [Tag(Desc = "Best progress (0-1)")] public static double BestProgress {
         get {
             if(!Core.IsPlaying) return double.NaN;
@@ -55,6 +56,7 @@ public static class Progress {
             return Status.GameplayState.BestProgress;
         }
     }
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
     [Tag(Desc = "Best progress (%)")] public static double BestProgressPercent => BestProgress * 100d;
     [Tag(Desc = "Time-based progress (0-1)")] public static double ActualProgress
         => !Core.IsPlaying ? double.NaN : TimeProgressAt(Controller == null ? null : GameAccess.CurrFloor.Get(Controller));
@@ -78,7 +80,7 @@ public static class Progress {
     }
     [Tag(Desc = "Time-based progress (%)")] public static double ActualProgressPercent => ActualProgress * 100d;
 
-    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_DeathThaw), typeof(Patch.SP_ResetTagState))]
+    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
     [Tag(Desc = "Time-based progress, updated every frame (0-1)")] public static double SmoothActualProgress {
         get {
             if(!Core.IsPlaying) return double.NaN;
@@ -91,7 +93,7 @@ public static class Progress {
             return end <= start ? 0 : Math.Max(0, Math.Min(1, (now - start) / (end - start)));
         }
     }
-    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_DeathThaw), typeof(Patch.SP_ResetTagState))]
+    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
     [Tag(Desc = "Time-based progress, updated every frame (%)")] public static double SmoothActualProgressPercent => SmoothActualProgress * 100d;
 
     [Tag(Desc = "Checkpoints used")] public static int CheckpointsUsed => !Core.IsPlaying ? 0 : GameAccess.CheckpointsUsedCount.Get(Controller, 0);
