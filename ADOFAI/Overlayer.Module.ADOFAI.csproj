@@ -16,7 +16,7 @@
         <O5KitDll>$(MSBuildProjectDirectory)/../../O5kitdll</O5KitDll>
         <O5KitAssembly Condition="'$(O5KitAssembly)' == '' and Exists('$(OverlayerPath)/bin/Release_ML/netstandard2.0/O5Kit.1.1.dll')">$(OverlayerPath)/bin/Release_ML/netstandard2.0/O5Kit.1.1.dll</O5KitAssembly>
         <O5KitAssembly Condition="'$(O5KitAssembly)' == ''">$(O5KitDll)/O5Kit.1.1.dll</O5KitAssembly>
-        <UnityPath Condition="'$(UnityPath)' == '' and Exists('/home/kkitut/.local/share/Steam/steamapps/common/Melatonin/Melatonin_Data/Managed/UnityEngine.CoreModule.dll')">/home/kkitut/.local/share/Steam/steamapps/common/Melatonin/Melatonin_Data/Managed</UnityPath>
+        <UnityPath Condition="'$(UnityPath)' == '' and Exists('$(MSBuildProjectDirectory)/../../O5Dev/Builds/Mono/O5Dev_Data/Managed/UnityEngine.CoreModule.dll')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../O5Dev/Builds/Mono/O5Dev_Data/Managed'))</UnityPath>
         <UnityPath Condition="'$(UnityPath)' == ''">$(GamePath)/$(GameData)/Managed</UnityPath>
         <HarmonyPath Condition="'$(HarmonyPath)' == '' and Exists('$(GamePath)/MelonLoader/net35/0Harmony.dll')">$(GamePath)/MelonLoader/net35/0Harmony.dll</HarmonyPath>
         <HarmonyPath Condition="'$(HarmonyPath)' == ''">$(GamePath)/UnityModManager/0Harmony.dll</HarmonyPath>
