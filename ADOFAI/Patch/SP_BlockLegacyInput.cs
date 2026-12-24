@@ -1,6 +1,5 @@
 using HarmonyLib;
 using Overlayer.Patch.Safe;
-using Overlayer.UI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -114,7 +113,9 @@ public sealed class SP_BlockDirectInput(string typeName, string methodName, bool
 }
 
 internal static class InputBlocker {
-    internal static bool IsOpen => UICore.CanvasObj != null && UICore.CanvasObj.activeInHierarchy;
+    // Set by the blocker object under the Overlayer window. The game polls hundreds of keys per frame
+    // through these patches, and SkyHook asks from its own thread, where Unity calls are not allowed.
+    internal static volatile bool IsOpen;
 
     private static readonly object gate = new();
     private static Dictionary<MethodInfo, MethodInfo>? replacements;

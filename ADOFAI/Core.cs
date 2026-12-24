@@ -172,7 +172,6 @@ public class Core : OverlayerModule {
         SafePatchController.Add(new SP_HideEditorIcons());
         SafePatchController.Add(new SP_HidePause());
         SafePatchController.Add(new SP_HidePauseHint());
-        SafePatchController.Add(new SP_HidePauseButton());
         SafePatchController.Add(new SP_HideAllGameUI());
         SafePatchController.Add(new SP_HideAllEditorUI());
         _ = System.Threading.Tasks.Task.Run(() => {
@@ -264,7 +263,6 @@ public class Core : OverlayerModule {
         ApplyState(SafePatchController.Get<SP_HideEditorIcons>(), Config.HideEditorIcons);
         ApplyState(SafePatchController.Get<SP_HidePause>(), Config.HidePause);
         ApplyState(SafePatchController.Get<SP_HidePauseHint>(), Config.HidePause);
-        ApplyState(SafePatchController.Get<SP_HidePauseButton>(), Config.HidePause);
         ApplyState(SafePatchController.Get<SP_HideAllGameUI>(), Config.HideAll);
         ApplyState(SafePatchController.Get<SP_HideAllEditorUI>(), Config.HideAll);
     }
@@ -322,7 +320,6 @@ public class Core : OverlayerModule {
             typeof(Patch.SP_HideEditorIcons),
             typeof(Patch.SP_HidePause),
             typeof(Patch.SP_HidePauseHint),
-            typeof(Patch.SP_HidePauseButton),
             typeof(Patch.SP_HideAllGameUI),
             typeof(Patch.SP_HideAllEditorUI),
         };

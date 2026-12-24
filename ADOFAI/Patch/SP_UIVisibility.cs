@@ -33,13 +33,6 @@ public sealed class SP_HidePauseHint() : SafeConditionalPatch(nameof(SP_HidePaus
     private static void PostfixImpl(object __instance) => UIVisibility.HidePauseHint(__instance);
 }
 
-public sealed class SP_HidePauseButton() : SafeConditionalPatch(nameof(SP_HidePauseButton)) {
-    protected override bool ShouldApply() => Core.Config.HidePause;
-    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe("scrUIController", "Update");
-    protected override HarmonyMethod Postfix() => new(typeof(SP_HidePauseButton).GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
-    private static void PostfixImpl(object __instance) => UIVisibility.ApplyPause(__instance);
-}
-
 public sealed class SP_HideAllGameUI() : SafeConditionalPatch(nameof(SP_HideAllGameUI)) {
     protected override bool ShouldApply() => Core.Config.HideAll;
     protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe("scrUIController", "Update");

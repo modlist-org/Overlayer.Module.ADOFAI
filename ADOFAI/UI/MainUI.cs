@@ -13,7 +13,6 @@ using O5Kit.Control;
 using O5Kit.Core;
 using O5Kit.Factory;
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -45,8 +44,6 @@ public static class MainUI {
         => MenuFactory.CreateItem(parent, "ADOFAI", Core.Spr.Get("Image.Adofai128.png"), 100)
         .label.gameObject.AddComponent<TextLocalization>().Init("ADOFAI", "ADOFAI", Core.Tr);
 
-    private static readonly Dictionary<string, O5Object> objects = [];
-
     public static void CreatePage(RectTransform parent) {
         var (_, contentRect, _) = O5Factory.ScrollView(O5KitAdapters.Ctx, parent, 12f, 18f);
         GameObject content = contentRect.gameObject;
@@ -73,7 +70,6 @@ public static class MainUI {
             } });
         blockInputToggle.EnabledWhen = () => MainCore.IsModEnabled;
         blockInputToggle.Label.gameObject.AddComponent<TextLocalization>().Init("BLOCK_INPUT_WHEN_OPENED", "Block Input When Opened", Core.Tr);
-        objects[blockInputToggle.Id] = blockInputToggle;
         blockInputToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_BLOCK_INPUT_WHEN_OPENED", "Blocks game inputs while the Overlayer UI is opened"));
 
         O5Toggle showAutoJudgmentToggle =O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "show_autoplay_judgment", new O5ToggleOptions { DefaultValue = defSet.ShowAutoplayJudgment, Value = Core.Config.ShowAutoplayJudgment, Text = "Show Autoplay Judgment", OnChanged = toggle => {
@@ -84,7 +80,6 @@ public static class MainUI {
             } });
         showAutoJudgmentToggle.EnabledWhen = () => MainCore.IsModEnabled;
         showAutoJudgmentToggle.Label.gameObject.AddComponent<TextLocalization>().Init("SHOW_AUTOPLAY_JUDGMENT", "Show Autoplay Judgment", Core.Tr);
-        objects[showAutoJudgmentToggle.Id] = showAutoJudgmentToggle;
         showAutoJudgmentToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_SHOW_AUTOPLAY_JUDGMENT", "Applies a patch to show the true judgment in AutoPlay on the Hit Error Meter"));
 
         var (allowKeysRect, allowKeysCard) = O5Factory.Card(O5KitAdapters.Ctx, content.transform,
@@ -114,7 +109,6 @@ public static class MainUI {
             );
             keyToggle.EnabledWhen = () => MainCore.IsModEnabled;
             keyToggle.Label.gameObject.AddComponent<TextLocalization>().Init(key, option.Name, Core.Tr);
-            objects[keyToggle.Id] = keyToggle;
             keyToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => Core.Tr.Get("DESC_ALLOW_SPECIAL_KEY", "Lets this key count as a hit key (the game ignores it by default)"));
         }
 
@@ -134,7 +128,6 @@ public static class MainUI {
             } });
         hideTitleToggle.EnabledWhen = () => MainCore.IsModEnabled;
         hideTitleToggle.Label.gameObject.AddComponent<TextLocalization>().Init("HIDE_TITLE", "Hide Title", Core.Tr);
-        objects[hideTitleToggle.Id] = hideTitleToggle;
         hideTitleToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_HIDE_TITLE", "Hides in-game level titles using GCS setting"));
 
         AddUiHideToggle(uiOptions, defSet.HideAutoplay, Core.Config.HideAutoplay,
@@ -164,7 +157,6 @@ public static class MainUI {
             } });
         fileAttemptToggle.EnabledWhen = () => MainCore.IsModEnabled;
         fileAttemptToggle.Label.gameObject.AddComponent<TextLocalization>().Init("FILE_FEATURE", "File Feature", Core.Tr);
-        objects[fileAttemptToggle.Id] = fileAttemptToggle;
         fileAttemptToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_FILE_FEATURE", "Stores per-map data in Overlayer_File.json next to the level"));
 
         O5Toggle lazyPatchesToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "lazy_patches", new O5ToggleOptions { DefaultValue = defSet.LazyPatches, Value = Core.Config.LazyPatches, Text = "Lazy Patches", OnChanged = toggle => {
@@ -177,7 +169,6 @@ public static class MainUI {
             } });
         lazyPatchesToggle.EnabledWhen = () => MainCore.IsModEnabled;
         lazyPatchesToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LAZY_PATCHES", "Lazy Patches", Core.Tr);
-        objects[lazyPatchesToggle.Id] = lazyPatchesToggle;
         lazyPatchesToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_PATCHES", "Apply game patches only when their tags are used (recommended)"));
 
         O5Toggle lazyAccessToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "lazy_access", new O5ToggleOptions { DefaultValue = defSet.LazyAccess, Value = Core.Config.LazyAccess, Text = "Lazy Access", OnChanged = toggle => {
@@ -187,7 +178,6 @@ public static class MainUI {
             } });
         lazyAccessToggle.EnabledWhen = () => MainCore.IsModEnabled;
         lazyAccessToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LAZY_ACCESS", "Lazy Access", Core.Tr);
-        objects[lazyAccessToggle.Id] = lazyAccessToggle;
         lazyAccessToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_ACCESS", "Resolve game members on first use instead of at startup"));
         return;
 
@@ -219,7 +209,6 @@ public static class MainUI {
         toggle.EnabledWhen = () => MainCore.IsModEnabled;
         toggle.Label.gameObject.AddComponent<TextLocalization>().Init(localizationKey, fallback, Core.Tr);
         toggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => Core.Tr.Get("DESC_" + localizationKey, tooltip));
-        objects[toggle.Id] = toggle;
     }
 
     private static void UpdateInputBlockerState(bool enable) {
@@ -229,7 +218,11 @@ public static class MainUI {
     }
 
     private sealed class SelectionBlocker : MonoBehaviour {
-        private void OnEnable() => ClearGameSelection();
+        private void OnEnable() {
+            InputBlocker.IsOpen = true;
+            ClearGameSelection();
+        }
+        private void OnDisable() => InputBlocker.IsOpen = false;
         private void LateUpdate() => ClearGameSelection();
 
         private static void ClearGameSelection() {

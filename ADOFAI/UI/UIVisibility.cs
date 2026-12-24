@@ -67,8 +67,8 @@ internal static class UIVisibility {
     private static void HideCanvases(GameObject root) {
         if(!root) return;
         try {
-            foreach(var canvas in root.GetComponentsInChildren<Canvas>(true)) {
-                if(!canvas) continue;
+            foreach(var canvas in CanvasesOf(root)) {
+                if(!canvas || !canvas.enabled) continue;
                 int id = canvas.GetInstanceID();
                 if(!hiddenGameCanvases.ContainsKey(id)) {
                     hiddenGameCanvases[id] = (canvas, canvas.enabled);
@@ -78,7 +78,25 @@ internal static class UIVisibility {
         } catch { }
     }
 
+    private const int CanvasRescanFrames = 60;
+    private static readonly Dictionary<int, (Canvas[] Canvases, int Objects, int Frame)> canvasCache = [];
+
+    // Walking the whole UI every frame is slow. A new canvas nearly always comes with new objects,
+    // which the hierarchy count shows; the timed rescan catches one added to an existing object.
+    private static Canvas[] CanvasesOf(GameObject root) {
+        int id = root.GetInstanceID();
+        int objects = root.transform.hierarchyCount;
+        int frame = Time.frameCount;
+        if(!canvasCache.TryGetValue(id, out var cached) || cached.Objects != objects || frame - cached.Frame >= CanvasRescanFrames) {
+            if(canvasCache.Count > 8) canvasCache.Clear();
+            cached = (root.GetComponentsInChildren<Canvas>(true), objects, frame);
+            canvasCache[id] = cached;
+        }
+        return cached.Canvases;
+    }
+
     private static void RestoreCanvases() {
+        canvasCache.Clear();
         foreach(var entry in hiddenGameCanvases.Values) {
             try {
                 if(entry.Canvas) entry.Canvas.enabled = entry.Enabled;
@@ -109,18 +127,18 @@ internal static class UIVisibility {
             return;
         }
         try {
-            HideMember(instance, "editorDifficultySelector", hiddenEditorIcons);
-            HideMember(instance, "buttonAuto", hiddenEditorIcons);
-            HideMember(instance, "autoImage", hiddenEditorIcons);
-            HideMember(instance, "buttonNoFail", hiddenEditorIcons);
-            HideMember(instance, "buttonUnlockKeyLimiter", hiddenEditorIcons);
+            Hide(GameObjectOf(GameAccess.EditorDifficultySelector.Get(instance)), hiddenEditorIcons);
+            Hide(GameObjectOf(GameAccess.EditorButtonAuto.Get(instance)), hiddenEditorIcons);
+            Hide(GameObjectOf(GameAccess.EditorAutoImage.Get(instance)), hiddenEditorIcons);
+            Hide(GameObjectOf(GameAccess.EditorButtonNoFail.Get(instance)), hiddenEditorIcons);
+            Hide(GameObjectOf(GameAccess.EditorButtonUnlockKeyLimiter.Get(instance)), hiddenEditorIcons);
         } catch { }
     }
 
     public static void ApplyPause(object instance) {
         if(instance == null) return;
         try {
-            if(SafeAccess.TryRead(instance, "pauseButton", out object value)) {
+            if(GameAccess.PauseButton.TryGet(instance, out object value)) {
                 var go = GameObjectOf(value);
                 if(Core.Config.HidePause) {
                     if(go) Hide(go, hiddenPauseButtons);
@@ -145,15 +163,9 @@ internal static class UIVisibility {
         } catch { }
     }
 
-    private static void HideMember(object instance, string member, Dictionary<int, (GameObject Object, bool Active)> cache) {
-        if(!SafeAccess.TryRead(instance, member, out object value)) return;
-        var go = GameObjectOf(value);
-        if(go) Hide(go, cache);
-    }
-
     private static GameObject GameObjectOf(object value) {
         if(value is GameObject go) return go;
-        if(value is Component component) return component.gameObject;
+        if(value is Component component) return component ? component.gameObject : null;
         if(value != null && SafeAccess.TryRead(value, "gameObject", out object gameObject)) return gameObject as GameObject;
         return null;
     }
