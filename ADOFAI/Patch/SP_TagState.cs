@@ -1,7 +1,6 @@
 using HarmonyLib;
 using Overlayer.Module.ADOFAI.Tag.Gameplay;
 using Overlayer.Patch.Safe;
-using Overlayer.Utility.Access;
 using System;
 using System.Reflection;
 
@@ -23,15 +22,15 @@ public sealed class SP_RecordTiming() : SafeConditionalPatch(nameof(SP_RecordTim
         if(__instance == null) return;
         var controller = GameAccess.Controller.Get(null);
         if(controller == null) return;
-        if(!SafeAccess.TryRead(__instance, "conductor", out object conductor) || conductor == null) return;
+        var conductor = GameAccess.PlanetConductor.Get(__instance);
+        if(conductor == null) return;
         var floor = GameAccess.CurrFloor.Get(controller);
         if(floor == null) return;
-        if(!SafeAccess.TryRead(__instance, "angle", out object angleObj) || angleObj is not IConvertible) return;
-        if(!SafeAccess.TryRead(__instance, "targetExitAngle", out object exitObj) || exitObj is not IConvertible) return;
-        double angle = Convert.ToDouble(angleObj);
-        double exitAngle = Convert.ToDouble(exitObj);
+        if(!GameAccess.PlanetAngle.TryGet(__instance, out double angle)) return;
+        if(!GameAccess.PlanetTargetExitAngle.TryGet(__instance, out double exitAngle)) return;
+        if(GameAccess.Song.Get(conductor) is not UnityEngine.AudioSource song || !song) return;
         double denominator = Math.PI * GameAccess.ConductorBpm.Get(conductor)
-            * GameAccess.FloorSpeed.Get(floor) * GameAccess.SongPitch.Get(GameAccess.Song.Get(conductor));
+            * GameAccess.FloorSpeed.Get(floor) * song.pitch;
         if(denominator == 0) return;
         bool isCCW = GameAccess.FloorIsCCW.Get(floor);
         double timing = (angle - exitAngle) * (isCCW ? -1d : 1d) * 60000d / denominator;

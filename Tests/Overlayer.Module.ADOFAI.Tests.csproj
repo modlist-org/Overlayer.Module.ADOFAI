@@ -30,6 +30,7 @@
     <Compile Include="..\ADOFAI\GameAccess.cs" />
     <Compile Include="..\ADOFAI\IO\File\FileData.cs" />
     <Compile Include="..\ADOFAI\IO\File\FileStore.cs" />
+    <Compile Include="..\ADOFAI\Tag\Judgment\HitRun.cs" />
     <Compile Include="..\ADOFAI\Patch\InputBlockTargets.cs" />
   </ItemGroup>
 

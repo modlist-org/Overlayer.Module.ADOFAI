@@ -1,5 +1,5 @@
+using Overlayer.Patch.Lazy;
 using Overlayer.Tag.Core;
-using Overlayer.Utility.Access;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -7,101 +7,64 @@ using System.Collections.Generic;
 namespace Overlayer.Module.ADOFAI.Tag.Judgment;
 
 public static class Combo {
-    private static IList Current {
-        get {
-            if(!Core.IsPlaying) return Array.Empty<object>();
-            var controller = GameAccess.Controller.Get(null);
-            var player = controller == null ? null : GameAccess.PlayerOne.Get(controller);
-            var tracker = player == null ? null : GameAccess.MarginTracker.Get(player);
-            var list = tracker == null ? null : GameAccess.HitMargins.Get(tracker);
-            return list as IList ?? Array.Empty<object>();
-        }
-    }
-
-    public static int ComboValue => GetRuns("*", IsPerfect).tail;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint))]
     [Tag(Name = "Combo", Desc = "Current combo")] public static int ComboTag => ComboValue;
-    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo")] public static int MaxCombo => GetRuns("*", IsPerfect).max;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint))]
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo")] public static int MaxCombo => Run(PerfectMask)?.Max ?? 0;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint))]
     [Tag(Desc = "Combo you finish with if every remaining tile is Perfect")] public static int MaxPossibleCombo => !Core.IsPlaying ? 0 : ComboValue + Gameplay.Progress.LeftTile;
-    [Tag(TagType = TagType.ProcessFormat, Desc = "Current combo of a judgment")] public static int MarginCombo(string margin) => GetRuns("c:" + margin, Matches(ParseCached(margin))).tail;
-    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo of a judgment")] public static int MarginMaxCombo(string margin) => GetRuns("c:" + margin, Matches(ParseCached(margin))).max;
-    [Tag(TagType = TagType.ProcessFormat, Desc = "Current combo of judgments (a|b|...)")] public static int MarginCombos(string margins) => GetRuns("m:" + margins, Matches(ParseManyCached(margins))).tail;
-    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo of judgments (a|b|...)")] public static int MarginMaxCombos(string margins) => GetRuns("m:" + margins, Matches(ParseManyCached(margins))).max;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint))]
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Current combo of a judgment")] public static int MarginCombo(string margin) => Run(Mask(margin))?.Tail ?? 0;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint))]
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo of a judgment")] public static int MarginMaxCombo(string margin) => Run(Mask(margin))?.Max ?? 0;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint))]
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Current combo of judgments (a|b|...)")] public static int MarginCombos(string margins) => Run(MaskOfMany(margins))?.Tail ?? 0;
+    [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint))]
+    [Tag(TagType = TagType.ProcessFormat, Desc = "Max combo of judgments (a|b|...)")] public static int MarginMaxCombos(string margins) => Run(MaskOfMany(margins))?.Max ?? 0;
 
-    internal static bool IsMidspin(object margin) {
-        return margin != null && margin.ToString() == "Midspin";
-    }
+    public static int ComboValue => Run(PerfectMask)?.Tail ?? 0;
 
-    internal static int Tail(IList values, Func<object, bool> matches) {
-        int count = 0;
-        for(int i = values.Count - 1; i >= 0; i--) {
-            if(IsMidspin(values[i])) continue;
-            if(!matches(values[i])) break;
-            count++;
+    private static readonly int Midspin = GameAccess.HitMarginIndex("Midspin");
+    private static readonly ulong PerfectMask = Bit("PerfectMinus") | Bit("PerfectPlus") | Bit("XPerfect") | Bit("Auto");
+
+    private static readonly Dictionary<ulong, HitRun> runs = [];
+
+    private static HitRun Run(ulong mask) {
+        var tracker = Counts.SnapshotTracker();
+        if(tracker == null || GameAccess.HitMargins.Get(tracker) is not IList hits) return null;
+        if(!runs.TryGetValue(mask, out var run)) {
+            if(runs.Count > 256) runs.Clear();
+            runs[mask] = run = new HitRun(mask, Midspin);
         }
-        return count;
+        run.Update(hits, Patch.SP_RevertToCheckpoint.Version);
+        return run;
     }
 
-    internal static int MaxRun(IList values, Func<object, bool> matches) {
-        int best = 0, current = 0;
-        foreach(object value in values) {
-            if(IsMidspin(value)) continue;
-            current = matches(value) ? current + 1 : 0;
-            if(current > best) best = current;
-        }
-        return best;
-    }
+    private static readonly Dictionary<string, ulong> masks = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, ulong> manyMasks = new(StringComparer.Ordinal);
 
-    private sealed class RunCache {
-        public IList List;
-        public int Count;
-        public int Tail;
-        public int Max;
-    }
-
-    private static readonly Dictionary<string, RunCache> runCaches = new();
-
-    private static (int tail, int max) GetRuns(string key, Func<object, bool> matches) {
-        if(!Core.IsPlaying) return (0, 0);
-        var list = Current;
-        if(runCaches.TryGetValue(key, out var cached)
-            && ReferenceEquals(cached.List, list)
-            && cached.Count == list.Count) {
-            return (cached.Tail, cached.Max);
-        }
-        int best = 0, current = 0;
-        foreach(object value in list) {
-            if(IsMidspin(value)) continue;
-            current = matches(value) ? current + 1 : 0;
-            if(current > best) best = current;
-        }
-        if(runCaches.Count > 256) runCaches.Clear();
-        runCaches[key] = new RunCache { List = list, Count = list.Count, Tail = current, Max = best };
-        return (current, best);
-    }
-
-    private static Func<object, bool> Matches(HashSet<object> set) => set.Contains;
-
-    private static readonly Dictionary<string, HashSet<object>> parseCache = new(StringComparer.Ordinal);
-
-    private static HashSet<object> ParseCached(string margin) {
+    private static ulong Mask(string margin) {
         margin ??= string.Empty;
-        if(!parseCache.TryGetValue(margin, out var set)) {
-            if(parseCache.Count > 128) parseCache.Clear();
-            set = Parse(margin);
-            parseCache[margin] = set;
+        if(!masks.TryGetValue(margin, out ulong mask)) {
+            if(masks.Count > 128) masks.Clear();
+            masks[margin] = mask = Bit(Aliases.TryGetValue(margin.Trim(), out var alias) ? alias : margin);
         }
-        return set;
+        return mask;
     }
 
-    private static HashSet<object> ParseManyCached(string margins) {
+    private static ulong MaskOfMany(string margins) {
         margins ??= string.Empty;
-        string key = "m|" + margins;
-        if(!parseCache.TryGetValue(key, out var set)) {
-            if(parseCache.Count > 128) parseCache.Clear();
-            set = ParseMany(margins);
-            parseCache[key] = set;
+        if(!manyMasks.TryGetValue(margins, out ulong mask)) {
+            if(manyMasks.Count > 128) manyMasks.Clear();
+            foreach(string margin in margins.Split('|')) mask |= Bit(margin.Trim());
+            manyMasks[margins] = mask;
         }
-        return set;
+        return mask;
+    }
+
+    private static ulong Bit(string margin) {
+        int index = GameAccess.HitMarginIndex(margin);
+        return (uint)index < 64 ? 1UL << index : 0;
     }
 
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase) {
@@ -120,27 +83,4 @@ public static class Combo {
         ["MP"] = "Multipress",
         ["OP"] = "OverPress",
     };
-
-    private static HashSet<object> Parse(string margin) {
-        var set = new HashSet<object>();
-        if(Aliases.TryGetValue(margin?.Trim() ?? string.Empty, out var alias)) margin = alias;
-        var value = GameAccess.ParseHitMargin(margin);
-        if(value != null) set.Add(value);
-        return set;
-    }
-
-    private static HashSet<object> ParseMany(string margins) {
-        var set = new HashSet<object>();
-        foreach(string value in (margins ?? string.Empty).Split('|')) {
-            var parsed = GameAccess.ParseHitMargin(value.Trim());
-            if(parsed != null) set.Add(parsed);
-        }
-        return set;
-    }
-
-    private static bool IsPerfect(object margin) {
-        if(margin == null) return false;
-        string name = margin.ToString();
-        return name is "PerfectMinus" or "PerfectPlus" or "XPerfect" or "Auto";
-    }
 }

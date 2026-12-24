@@ -81,13 +81,12 @@ public sealed class GameAccessTests {
 
         var missing = new List<string>();
         foreach(var field in typeof(GameAccess).GetFields(BindingFlags.Public | BindingFlags.Static)) {
-            if(!field.FieldType.IsGenericType ||
-                field.FieldType.GetGenericTypeDefinition() != typeof(SafeMember<>)) {
-                continue;
-            }
-            var member = (SafeMemberBase)field.GetValue(null);
-            if(member != null && !member.IsResolved) {
-                missing.Add($"{field.Name} -> {member.DisplayName}");
+            object value = field.GetValue(null);
+            var members = value is GameSingleton
+                ? typeof(GameSingleton).GetFields(BindingFlags.NonPublic | BindingFlags.Instance).Select(f => f.GetValue(value))
+                : [value];
+            foreach(var member in members.OfType<SafeMemberBase>()) {
+                if(!member.IsResolved) missing.Add($"{field.Name} -> {member.DisplayName}");
             }
         }
 
@@ -104,6 +103,8 @@ public sealed class GameAccessTests {
         }
 
         Assert.NotNull(GameAccess.HitMarginType);
+        Assert.Equal(4, GameAccess.HitMarginIndex("XPerfect"));
+        Assert.Equal(-1, GameAccess.HitMarginIndex("NoSuchMargin_xyz"));
         Assert.NotNull(GameAccess.ParseHitMargin("XPerfect"));
         Assert.Null(GameAccess.ParseHitMargin("NoSuchMargin_xyz"));
     }

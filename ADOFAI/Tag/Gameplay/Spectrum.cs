@@ -1,85 +1,72 @@
 using Overlayer.Tag.Core;
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Overlayer.Module.ADOFAI.Tag.Gameplay;
 
 public static class Spectrum {
-    private static readonly Dictionary<int, (float[] buf, int frame)> buffers = new();
-    private static readonly object lockObj = new();
+    private const int MinSize = 64;
 
-    private static int ClampSize(int size) {
-        int s = 64;
-        while(s < size && s < 2048) {
-            s *= 2;
+    // One reading per size: 64, 128 .. 2048. A visualizer asks for every band separately, so only the first
+    // request of a frame goes to the game.
+    private static readonly Reading[] readings = new Reading[6];
+
+    private sealed class Reading(int size) {
+        private readonly float[] bands = new float[size];
+        private int frame = -1;
+        private bool playing;
+
+        /// <summary>This frame's bands, null while not playing. All zero without a song.</summary>
+        public float[] Bands() {
+            int now = UnityEngine.Time.frameCount;
+            if(now != frame) {
+                frame = now;
+                playing = Core.IsPlaying;
+                if(playing) Refresh();
+            }
+            return playing ? bands : null;
         }
-        return Math.Max(64, Math.Min(2048, s));
+
+        private void Refresh() {
+            try {
+                if(Song.Source is { } song) {
+                    song.GetSpectrumData(bands, 0, FFTWindow.BlackmanHarris);
+                    return;
+                }
+            } catch { }
+            Array.Clear(bands, 0, bands.Length);
+        }
     }
 
     private static float[] Read(int size) {
-        var conductor = GameAccess.Conductor.Get(null);
-        var song = conductor == null ? null : GameAccess.Song.Get(conductor) as AudioSource;
-        if(song == null) {
-            return null;
-        }
-        size = ClampSize(size);
-        int frame = UnityEngine.Time.frameCount;
-        float[] buf;
-        lock(lockObj) {
-            if(buffers.TryGetValue(size, out var cached) && cached.frame == frame) {
-                return cached.buf;
-            }
-            buf = cached.buf;
-            if(buf == null) {
-                buf = new float[size];
-            }
-            try {
-                song.GetSpectrumData(buf, 0, FFTWindow.BlackmanHarris);
-            } catch {
-                return null;
-            }
-            buffers[size] = (buf, frame);
-            return buf;
-        }
+        int slot = 0;
+        while(slot < readings.Length - 1 && MinSize << slot < size) slot++;
+        return (readings[slot] ??= new Reading(MinSize << slot)).Bands();
     }
 
     [Tag(Desc = "Spectrum magnitude of a band (raw)")]
     public static double SpectrumBand(int band, int size = 256) {
-        if(!Core.IsPlaying) return double.NaN;
-        var buf = Read(size);
-        if(buf == null || band < 0 || band >= buf.Length) {
-            return 0;
-        }
-        return buf[band];
+        var bands = Read(size);
+        if(bands == null) return double.NaN;
+        return (uint)band < (uint)bands.Length ? bands[band] : 0;
     }
 
     [Tag(Desc = "Average spectrum magnitude (raw)")]
     public static double SpectrumAvg(int size = 256) {
-        if(!Core.IsPlaying) return double.NaN;
-        var buf = Read(size);
-        if(buf == null || buf.Length == 0) {
-            return 0;
-        }
+        var bands = Read(size);
+        if(bands == null) return double.NaN;
         double sum = 0;
-        for(int i = 0; i < buf.Length; i++) {
-            sum += buf[i];
-        }
-        return sum / buf.Length;
+        foreach(float band in bands) sum += band;
+        return sum / bands.Length;
     }
 
     [Tag(Desc = "Max spectrum magnitude (raw)")]
     public static double SpectrumMax(int size = 256) {
-        if(!Core.IsPlaying) return double.NaN;
-        var buf = Read(size);
-        if(buf == null || buf.Length == 0) {
-            return 0;
-        }
+        var bands = Read(size);
+        if(bands == null) return double.NaN;
         float max = 0;
-        for(int i = 0; i < buf.Length; i++) {
-            if(buf[i] > max) {
-                max = buf[i];
-            }
+        foreach(float band in bands) {
+            if(band > max) max = band;
         }
         return max;
     }

@@ -63,23 +63,16 @@ public class Core : OverlayerModule {
 
     public static bool IsPlaying {
         get {
-            var cdt = GameAccess.Conductor.Get(null);
-            var ctrl = GameAccess.Controller.Get(null);
-            var edt = GameAccess.Editor;
-
-            if(cdt == null || !GameAccess.IsGameWorldFlag.Get(cdt)) {
+            if(!GameAccess.IsGameWorldFlag.Get(GameAccess.Conductor.Get(null))) {
                 return false;
             }
 
+            var ctrl = GameAccess.Controller.Get(null);
             if(ctrl == null) {
                 return false;
             }
 
-            if(!GameAccess.Paused.Get(ctrl)) {
-                return true;
-            }
-
-            return edt != null && GameAccess.EditorPausedInPlayMode.Get(edt);
+            return !GameAccess.Paused.Get(ctrl) || GameAccess.EditorPausedInPlayMode.Get(GameAccess.Editor);
         }
     }
 

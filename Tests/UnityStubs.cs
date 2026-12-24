@@ -3,6 +3,10 @@ namespace UnityEngine {
     public class Object;
 
     public enum SystemLanguage { English = 10 }
+
+    public static class Time {
+        public static int frameCount => 0;
+    }
 }
 
 namespace Overlayer.Module.ADOFAI {

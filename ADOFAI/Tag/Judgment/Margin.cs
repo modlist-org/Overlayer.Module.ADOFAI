@@ -1,7 +1,7 @@
 using Overlayer.Tag.Core;
 using Overlayer.Utility.Access;
 using System;
-using UnityEngine;
+using System.Collections.Generic;
 
 namespace Overlayer.Module.ADOFAI.Tag.Judgment;
 
@@ -18,11 +18,11 @@ public static class Margin {
 
     [Tag(Desc = "Manual margin (ms): judgment, bpm, speed = 1, scale = 1")]
     public static double MarginCalcMs(string judgment, double bpm, double speed = 1, double scale = 1)
-        => PickManual(judgment, ManualTimeBounds(bpm, speed, scale)) * 1000d;
+        => PickManual(judgment, Manual(false, bpm, speed, scale)) * 1000d;
 
     [Tag(Desc = "Manual margin (deg): judgment, bpm, speed = 1, scale = 1")]
     public static double MarginCalcDeg(string judgment, double bpm, double speed = 1, double scale = 1)
-        => PickManual(judgment, ManualAngleBounds(bpm, speed, scale));
+        => PickManual(judgment, Manual(true, bpm, speed, scale));
 
     private struct Bounds {
         public readonly double Counted;
@@ -47,6 +47,23 @@ public static class Margin {
             "TooEarly" or "TooLate" => double.PositiveInfinity,
             _ => double.NaN,
         };
+
+    private static readonly Dictionary<(bool angle, double bpm, double speed, double scale), Bounds> manualBounds = [];
+    private static (string difficulty, double pitch) manualInputs;
+
+    private static Bounds Manual(bool angle, double bpm, double speed, double scale) {
+        var inputs = (GameAccess.DifficultyName, Pitch);
+        if(!inputs.Equals(manualInputs) || manualBounds.Count > 64) {
+            manualInputs = inputs;
+            manualBounds.Clear();
+        }
+        var key = (angle, bpm, speed, scale);
+        if(!manualBounds.TryGetValue(key, out var bounds)) {
+            bounds = angle ? ManualAngleBounds(bpm, speed, scale) : ManualTimeBounds(bpm, speed, scale);
+            manualBounds[key] = bounds;
+        }
+        return bounds;
+    }
 
     private static Bounds ManualTimeBounds(double bpm, double speed, double scale) {
         var mins = ManualMinimums(speed);
@@ -73,7 +90,7 @@ public static class Margin {
     }
 
     private static Bounds ManualMinimums(double speed) {
-        double countedBase = GameAccess.DifficultyValue.Get(null)?.ToString() switch {
+        double countedBase = GameAccess.DifficultyName switch {
             "Lenient" => 0.091,
             "Normal" => 0.065,
             "Strict" => 0.04,
@@ -89,38 +106,44 @@ public static class Margin {
 
     private static readonly Bounds NaNBounds = new(double.NaN, double.NaN, double.NaN, double.NaN);
 
-    private static int timeBoundsFrame = -1;
-    private static Bounds timeBoundsCache;
-    private static int angleBoundsFrame = -1;
-    private static Bounds angleBoundsCache;
+    // Everything the bounds depend on. They are recalculated when one of these changes, not every frame.
+    private readonly record struct Inputs(int Difficulty, float SpeedTrial, double Bpm, double Pitch, double Mult);
+
+    private static int inputsFrame = -1;
+    private static Inputs inputs;
+    private static Bounds? timeBounds;
+    private static Bounds? angleBounds;
+
+    private static void ReadInputs() {
+        int frame = UnityEngine.Time.frameCount;
+        if(frame == inputsFrame) return;
+        inputsFrame = frame;
+        var now = new Inputs(GameAccess.DifficultyId.Get(null), GameAccess.CurrentSpeedTrial.Get(null), BpmTimesSpeed, Pitch, MarginMult);
+        if(now == inputs) return;
+        inputs = now;
+        timeBounds = null;
+        angleBounds = null;
+    }
 
     private static Bounds TimeBoundsCached() {
         if(!Core.IsPlaying) return NaNBounds;
-        int frame = UnityEngine.Time.frameCount;
-        if(frame != timeBoundsFrame) {
-            timeBoundsFrame = frame;
-            timeBoundsCache = TimeBounds();
-        }
-        return timeBoundsCache;
+        ReadInputs();
+        return timeBounds ??= TimeBounds();
     }
 
     private static Bounds AngleBoundsCached() {
         if(!Core.IsPlaying) return NaNBounds;
-        int frame = UnityEngine.Time.frameCount;
-        if(frame != angleBoundsFrame) {
-            angleBoundsFrame = frame;
-            angleBoundsCache = AngleBounds();
-        }
-        return angleBoundsCache;
+        ReadInputs();
+        return angleBounds ??= AngleBounds();
     }
 
     private static Bounds TimeBounds() {
         if(!GameAccess.MinTimes.TryInvoke(null, out object mins, GameAccess.DifficultyValue.Get(null))) {
             return default;
         }
-        double bpm = BpmTimesSpeed;
-        double pitch = Pitch;
-        double mult = MarginMult;
+        double bpm = inputs.Bpm;
+        double pitch = inputs.Pitch;
+        double mult = inputs.Mult;
         if(bpm <= 0 || pitch <= 0) return default;
         return new Bounds(
             Math.Max(ReadDouble(mins, "Counted"), CallAngleToTime(60d * Deg2Rad, bpm) / pitch * mult),
@@ -131,11 +154,11 @@ public static class Margin {
     }
 
     private static Bounds AngleBounds() {
-        double bpm = BpmTimesSpeed;
-        double pitch = Pitch;
+        double bpm = inputs.Bpm;
+        double pitch = inputs.Pitch;
         if(bpm <= 0 || pitch <= 0) return default;
         if(!GameAccess.AngleBoundsFn.TryInvoke(null, out object result,
-            GameAccess.DifficultyValue.Get(null), BpmTimesSpeed, Pitch, MarginMult)) {
+            GameAccess.DifficultyValue.Get(null), bpm, pitch, inputs.Mult)) {
             return default;
         }
         return new Bounds(
@@ -153,29 +176,18 @@ public static class Margin {
 
     private static double BpmTimesSpeed {
         get {
-            double bpm = GameAccess.ConductorBpm.Get(GameAccess.Conductor.Get(null));
-            var controller = GameAccess.Controller.Get(null);
-            var player = controller == null ? null : GameAccess.PlayerOne.Get(controller);
-            var system = player == null ? null : GameAccess.PlanetarySystem.Get(player);
-            double speed = system == null ? 0 : GameAccess.PlanetSpeed.Get(system);
-            return bpm * speed;
+            var player = GameAccess.PlayerOne.Get(GameAccess.Controller.Get(null));
+            return GameAccess.ConductorBpm.Get(GameAccess.Conductor.Get(null))
+                * GameAccess.PlanetSpeed.Get(GameAccess.PlanetarySystem.Get(player));
         }
     }
 
-    private static double Pitch {
-        get {
-            var conductor = GameAccess.Conductor.Get(null);
-            var song = conductor == null ? null : GameAccess.Song.Get(conductor);
-            return song == null ? 0 : GameAccess.SongPitch.Get(song);
-        }
-    }
+    private static double Pitch => Gameplay.Song.Source is { } source ? source.pitch : 0;
 
     private static double MarginMult {
         get {
-            var controller = GameAccess.Controller.Get(null);
-            var floor = controller == null ? null : GameAccess.CurrFloor.Get(controller);
-            var next = floor == null ? null : GameAccess.NextFloor.Get(floor);
-            return next == null ? 1d : GameAccess.FloorMarginScale.Get(next, 1d);
+            var floor = GameAccess.CurrFloor.Get(GameAccess.Controller.Get(null));
+            return GameAccess.FloorMarginScale.Get(GameAccess.NextFloor.Get(floor), 1d);
         }
     }
 

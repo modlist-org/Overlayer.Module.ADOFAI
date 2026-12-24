@@ -15,33 +15,33 @@ public static class Progress {
         return maker == null ? null : GameAccess.FloorList.Get(maker) as IList;
     }
 
-    private static Type CheckpointType
-        => _checkpointType ??= SafeAccess.FindType("ffxCheckpoint") ?? Type.GetType("ffxCheckpoint, Assembly-CSharp");
-    private static Type _checkpointType;
-
     private static object checkpointFloors;
+    private static int checkpointFloorCount;
     private static int checkpointVersion;
-    private static List<bool> checkpointFlags = new();
+    private static int[] checkpointTiles = [];
 
-    private static IReadOnlyList<bool> CheckpointFlags() {
+    // Tile numbers that have a checkpoint, in ascending order. Rebuilt when the level or its floors change.
+    private static int[] CheckpointTiles() {
         var floors = Floors();
-        if(floors == null) return null;
+        if(floors == null) return [];
         int version = Patch.SP_FloorDataVersion.Version;
-        if(!ReferenceEquals(checkpointFloors, floors) || checkpointVersion != version || checkpointFlags.Count != floors.Count) {
+        if(!ReferenceEquals(checkpointFloors, floors) || checkpointVersion != version || checkpointFloorCount != floors.Count) {
             checkpointFloors = floors;
+            checkpointFloorCount = floors.Count;
             checkpointVersion = version;
-            checkpointFlags = new List<bool>(floors.Count);
-            foreach(object floor in floors) {
-                checkpointFlags.Add(HasCheckpoint(floor));
+            var type = SafeAccess.FindType("ffxCheckpoint");
+            var tiles = new List<int>();
+            if(type != null) {
+                foreach(object floor in floors) {
+                    if(floor is UnityEngine.Component component && component && component.GetComponent(type)) {
+                        tiles.Add(GameAccess.SeqID.Get(floor));
+                    }
+                }
             }
+            tiles.Sort();
+            checkpointTiles = [.. tiles];
         }
-        return checkpointFlags;
-    }
-
-    private static bool HasCheckpoint(object floor) {
-        if(floor == null || CheckpointType == null) return false;
-        return SafeAccess.TryCall(floor, "GetComponents", out object result, CheckpointType)
-            && result is Array arr && arr.Length > 0;
+        return checkpointTiles;
     }
 
     [Tag(Desc = "Tile progress (0-1)")] public static double TileProgress => !Core.IsPlaying ? double.NaN : GameAccess.PercentComplete.Get(Controller, 0f);
@@ -59,7 +59,7 @@ public static class Progress {
     [NeedsPatch(typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
     [Tag(Desc = "Best progress (%)")] public static double BestProgressPercent => BestProgress * 100d;
     [Tag(Desc = "Time-based progress (0-1)")] public static double ActualProgress
-        => !Core.IsPlaying ? double.NaN : TimeProgressAt(Controller == null ? null : GameAccess.CurrFloor.Get(Controller));
+        => !Core.IsPlaying ? double.NaN : TimeProgressAt(GameAccess.CurrFloor.Get(Controller));
     [Tag(Desc = "Time-based start progress (0-1)")] public static double StartActualProgress {
         get {
             if(!Core.IsPlaying) return double.NaN;
@@ -101,31 +101,13 @@ public static class Progress {
     [Tag(Desc = "Current checkpoint")] public static int CurCheckpoint {
         get {
             if(!Core.IsPlaying) return 0;
-            var flags = CheckpointFlags();
-            if(flags == null) return 0;
-            var floors = Floors();
-            int seq = Controller == null ? 0 : GameAccess.CurrentSeqID.Get(Controller);
-            int count = 0;
-            for(int i = 0; i < flags.Count && i < floors.Count; i++) {
-                var floor = floors[i];
-                if(floor != null && GameAccess.SeqID.Get(floor) <= seq && flags[i]) count++;
-            }
-            return count;
+            int[] tiles = CheckpointTiles();
+            int passed = Array.BinarySearch(tiles, GameAccess.CurrentSeqID.Get(Controller));
+            return passed < 0 ? ~passed : passed + 1;
         }
     }
     [NeedsPatch(typeof(Patch.SP_FloorDataVersion))]
-    [Tag(Desc = "Total checkpoints")] public static int TotalCheckpoints {
-        get {
-            if(!Core.IsPlaying) return 0;
-            var flags = CheckpointFlags();
-            if(flags == null) return 0;
-            int count = 0;
-            foreach(bool has in flags) {
-                if(has) count++;
-            }
-            return count;
-        }
-    }
+    [Tag(Desc = "Total checkpoints")] public static int TotalCheckpoints => !Core.IsPlaying ? 0 : CheckpointTiles().Length;
 
     [Tag(Desc = "Start tile")] public static int StartTile {
         get {
@@ -137,7 +119,7 @@ public static class Progress {
         }
     }
     [Tag(Desc = "Current tile")] public static int CurTile
-        => !Core.IsPlaying || Controller == null ? 0 : GameAccess.CurrentSeqID.Get(Controller) + 1;
-    [Tag(Desc = "Tiles left")] public static int LeftTile => !Core.IsPlaying ? 0 : Math.Max(0, TotalTile - CurTile);
+        => !Core.IsPlaying ? 0 : GameAccess.CurrentSeqID.Get(Controller, -1) + 1;
+    [Tag(Desc = "Tiles left")] public static int LeftTile => Math.Max(0, TotalTile - CurTile);
     [Tag(Desc = "Total tiles")] public static int TotalTile => !Core.IsPlaying ? 0 : Floors()?.Count ?? 0;
 }

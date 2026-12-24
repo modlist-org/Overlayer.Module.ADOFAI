@@ -81,14 +81,24 @@ public class SP_DeathFreeze2() : SafeConditionalPatch(nameof(SP_DeathFreeze2)) {
 }
 
 public sealed class SP_RevertToCheckpoint() : SafeConditionalPatch(nameof(SP_RevertToCheckpoint)) {
+    // Changes whenever hits may have been taken back from the judgment list.
+    internal static int Version { get; private set; }
+
     protected override bool ShouldApply() => true;
 
     // Every start and retry goes through here; Reset is skipped by checkpoint and in-place retries.
     protected override MethodBase GetTargetMethod()
         => SafePatch.GetMethodSafe("scrMarginTracker", "RevertToLastCheckpoint");
 
-    protected override HarmonyMethod Postfix() => new HarmonyMethod(typeof(SP_RevertToCheckpoint)
-        .GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    protected override HarmonyMethod Postfix() {
+        // Anything counted while the patch was off may already be outdated.
+        Version++;
+        return new HarmonyMethod(typeof(SP_RevertToCheckpoint)
+            .GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    }
 
-    private static void PostfixImpl() => Status.GameplayState.StartRun();
+    private static void PostfixImpl() {
+        Version++;
+        Status.GameplayState.StartRun();
+    }
 }

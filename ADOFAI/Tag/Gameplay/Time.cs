@@ -1,20 +1,9 @@
 using Overlayer.Tag.Core;
 using System;
-using System.Collections;
 
 namespace Overlayer.Module.ADOFAI.Tag.Gameplay;
 
 public static class Time {
-    private static object Song() {
-        var conductor = GameAccess.Conductor.Get(null);
-        return conductor == null ? null : GameAccess.Song.Get(conductor);
-    }
-
-    private static IList Floors() {
-        var maker = GameAccess.LevelMaker.Get(null);
-        return maker == null ? null : GameAccess.FloorList.Get(maker) as IList;
-    }
-
     [Tag(Desc = "Song time (days)")] public static int SongDay => SongTime.Days;
     [Tag(Desc = "Song time (hours)")] public static int SongHour => SongTime.Hours;
     [Tag(Desc = "Song time (minutes)")] public static int SongMinute => SongTime.Minutes;
@@ -36,26 +25,14 @@ public static class Time {
     [Tag(Desc = "Map time (seconds)")] public static int MapSecond => MapElapsed.Seconds;
     [Tag(Desc = "Map time (milliseconds)")] public static int MapMilliSecond => MapElapsed.Milliseconds;
 
-    private static TimeSpan SongTime {
-        get {
-            var song = Song();
-            double seconds = song == null ? 0 : GameAccess.SongTime.Get(song);
-            return TimeSpan.FromSeconds(Math.Max(0, seconds));
-        }
-    }
+    private static TimeSpan SongTime => TimeSpan.FromSeconds(Song.Source is { } source ? Math.Max(0, source.time) : 0);
 
-    private static TimeSpan SongLength {
-        get {
-            var song = Song();
-            var clip = song == null ? null : GameAccess.SongClip.Get(song);
-            float length = clip == null ? 0 : GameAccess.ClipLength.Get(clip);
-            return TimeSpan.FromSeconds(Math.Max(0, length));
-        }
-    }
+    private static TimeSpan SongLength
+        => TimeSpan.FromSeconds(Song.Source is { } source && source.clip is { } clip && clip ? Math.Max(0, clip.length) : 0);
 
     private static TimeSpan MapSpan {
         get {
-            var floors = Floors();
+            var floors = Progress.Floors();
             if(floors == null || floors.Count == 0) return TimeSpan.Zero;
             double span = GameAccess.EntryTime.Get(floors[floors.Count - 1]) - GameAccess.EntryTime.Get(floors[0]);
             return TimeSpan.FromSeconds(Math.Max(0, span));
@@ -64,7 +41,7 @@ public static class Time {
 
     private static TimeSpan MapElapsed {
         get {
-            var floors = Floors();
+            var floors = Progress.Floors();
             var conductor = GameAccess.Conductor.Get(null);
             if(floors == null || floors.Count == 0 || conductor == null) return TimeSpan.Zero;
             double elapsed = GameAccess.SongPosition.Get(conductor) - GameAccess.EntryTime.Get(floors[0]);

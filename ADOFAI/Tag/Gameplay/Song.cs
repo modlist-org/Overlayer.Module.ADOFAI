@@ -13,7 +13,7 @@ public static class Song {
     private static int levelFrame = -1;
     private static object levelObj;
 
-    private static object Level() {
+    internal static object Level() {
         int frame = UnityEngine.Time.frameCount;
         if (frame == levelFrame) {
             return levelObj;
@@ -32,37 +32,26 @@ public static class Song {
         return levelObj;
     }
 
-    [Tag(Desc = "Song title")] public static string Title => Strip(Level() == null ? null : GameAccess.LevelSong.Get(Level()));
-    [Tag(Desc = "Song artist")] public static string Artist => Strip(Level() == null ? null : GameAccess.LevelArtist.Get(Level()));
-    [Tag(Desc = "Song author")] public static string Author => Strip(Level() == null ? null : GameAccess.LevelAuthor.Get(Level()));
-    [Tag(Desc = "Song title (raw)")] public static string TitleRaw => Level() == null ? string.Empty : GameAccess.LevelSong.Get(Level()) ?? string.Empty;
-    [Tag(Desc = "Song artist (raw)")] public static string ArtistRaw => Level() == null ? string.Empty : GameAccess.LevelArtist.Get(Level()) ?? string.Empty;
-    [Tag(Desc = "Song author (raw)")] public static string AuthorRaw => Level() == null ? string.Empty : GameAccess.LevelAuthor.Get(Level()) ?? string.Empty;
+    [Tag(Desc = "Song title")] public static string Title => title.Of(TitleRaw);
+    [Tag(Desc = "Song artist")] public static string Artist => artist.Of(ArtistRaw);
+    [Tag(Desc = "Song author")] public static string Author => author.Of(AuthorRaw);
+    [Tag(Desc = "Song title (raw)")] public static string TitleRaw => GameAccess.LevelSong.Get(Level()) ?? string.Empty;
+    [Tag(Desc = "Song artist (raw)")] public static string ArtistRaw => GameAccess.LevelArtist.Get(Level()) ?? string.Empty;
+    [Tag(Desc = "Song author (raw)")] public static string AuthorRaw => GameAccess.LevelAuthor.Get(Level()) ?? string.Empty;
 
-    [Tag(Desc = "Level name text")] public static string LevelNameText {
-        get {
-            var controller = Controller;
-            var label = controller == null ? null : GameAccess.TxtLevelName.Get(controller);
-            return Strip(label == null ? null : GameAccess.UIText.Get(label));
-        }
-    }
-    [Tag(Desc = "Level name text (raw)")] public static string LevelNameTextRaw {
-        get {
-            var controller = Controller;
-            var label = controller == null ? null : GameAccess.TxtLevelName.Get(controller);
-            return label == null ? string.Empty : GameAccess.UIText.Get(label) ?? string.Empty;
-        }
-    }
+    [Tag(Desc = "Level name text")] public static string LevelNameText => levelName.Of(LevelNameTextRaw);
+    [Tag(Desc = "Level name text (raw)")] public static string LevelNameTextRaw
+        => GameAccess.TxtLevelName.Get(Controller) is UnityEngine.UI.Text label && label ? label.text ?? string.Empty : string.Empty;
     [Tag(Desc = "Default text color")] public static string DefaultTextColor(bool noAlpha = false)
-        => ToHex(ReadColor(Level() == null ? null : GameAccess.DefaultTextColorValue.Get(Level()), UnityEngine.Color.white), noAlpha);
+        => defaultText.Of(ReadColor(GameAccess.DefaultTextColorValue.Get(Level()), UnityEngine.Color.white), noAlpha);
     [Tag(Desc = "Default text shadow color")] public static string DefaultTextShadowColor(bool noAlpha = false)
-        => ToHex(ReadColor(Level() == null ? null : GameAccess.DefaultTextShadowValue.Get(Level()), UnityEngine.Color.black), noAlpha);
+        => defaultShadow.Of(ReadColor(GameAccess.DefaultTextShadowValue.Get(Level()), UnityEngine.Color.black), noAlpha);
     [Tag(Desc = "Level name text color")] public static string LevelNameTextColor(bool noAlpha = false)
-        => ToHex(ReadSchemeColor("colourText", UnityEngine.Color.white), noAlpha);
+        => levelNameText.Of(ReadColor(GameAccess.ColourText.Get(ColourScheme), UnityEngine.Color.white), noAlpha);
     [Tag(Desc = "Level name text shadow color")] public static string LevelNameTextShadowColor(bool noAlpha = false)
-        => ToHex(ReadSchemeColor("colourTextShadow", UnityEngine.Color.black), noAlpha);
+        => levelNameShadow.Of(ReadColor(GameAccess.ColourTextShadow.Get(ColourScheme), UnityEngine.Color.black), noAlpha);
 
-    [Tag(Desc = "Editor pitch")] public static double EditorPitch => (Level() == null ? 100 : GameAccess.LevelPitch.Get(Level())) / 100d;
+    [Tag(Desc = "Editor pitch")] public static double EditorPitch => GameAccess.LevelPitch.Get(Level(), 100d) / 100d;
     [Tag(Desc = "Tile BPM (with pitch)")] public static double TileBpm => BaseBpm * CurrentSpeed * SongPitch;
     [Tag(Desc = "Current BPM (with pitch)")] public static double CurBpm => RealBpm * SongPitch;
     [Tag(Desc = "Keys per second (from BPM)")] public static double BpmKps => CurBpm / 60d;
@@ -93,9 +82,11 @@ public static class Song {
                 return peakBpm;
             }
             double max = 0;
-            for(int i = 0; i + 1 < floors.Count; i++) {
-                double duration = GameAccess.EntryTime.Get(floors[i + 1]) - GameAccess.EntryTime.Get(floors[i]);
-                if(duration > 0) max = Math.Max(max, 60d / duration);
+            double entry = floors.Count == 0 ? 0 : GameAccess.EntryTime.Get(floors[0]);
+            for(int i = 1; i < floors.Count; i++) {
+                double next = GameAccess.EntryTime.Get(floors[i]);
+                if(next > entry) max = Math.Max(max, 60d / (next - entry));
+                entry = next;
             }
             peakFloors = floors;
             peakCount = floors.Count;
@@ -122,13 +113,10 @@ public static class Song {
         }
     }
 
-    private static double SongPitch {
-        get {
-            var conductor = GameAccess.Conductor.Get(null);
-            var song = conductor == null ? null : GameAccess.Song.Get(conductor);
-            return song == null ? 1 : GameAccess.SongPitch.Get(song, 1f);
-        }
-    }
+    internal static AudioSource Source
+        => GameAccess.Song.Get(GameAccess.Conductor.Get(null)) is AudioSource source && source ? source : null;
+
+    private static double SongPitch => Source is { } source ? source.pitch : 1;
 
     private static double RealBpm {
         get {
@@ -141,13 +129,7 @@ public static class Song {
         }
     }
 
-    private static UnityEngine.Color ReadSchemeColor(string member, UnityEngine.Color fallback) {
-        var vfx = GameAccess.Vfx.Get(null);
-        var scheme = vfx == null ? null : GameAccess.ColourScheme.Get(vfx);
-        object value = scheme == null ? null
-            : member == "colourText" ? GameAccess.ColourText.Get(scheme) : GameAccess.ColourTextShadow.Get(scheme);
-        return ReadColor(value, fallback);
-    }
+    private static object ColourScheme => GameAccess.ColourScheme.Get(GameAccess.Vfx.Get(null));
 
     private static UnityEngine.Color ReadColor(object value, UnityEngine.Color fallback) {
         if(value == null) return fallback;
@@ -159,15 +141,36 @@ public static class Song {
             : fallback;
     }
 
-    private static string Strip(string value) => string.IsNullOrEmpty(value) ? string.Empty : RemoveTags(value);
+    private static readonly PlainText title = new(), artist = new(), author = new(), levelName = new();
+    private static readonly HexText defaultText = new(), defaultShadow = new(), levelNameText = new(), levelNameShadow = new();
 
-    private static string RemoveTags(string value) {
-        if(GameAccess.RemoveRichTagsFn.TryInvoke(null, out object result, value) && result is string text) {
-            return text;
+    // Both convert again only when their input changes; these tags are read every frame.
+    private sealed class PlainText {
+        private string raw = string.Empty;
+        private string plain = string.Empty;
+
+        public string Of(string value) {
+            if(value != raw) {
+                plain = value.Length > 0 && GameAccess.RemoveRichTagsFn.TryInvoke(null, out object result, value) && result is string text
+                    ? text : value;
+                raw = value;
+            }
+            return plain;
         }
-        return value;
     }
 
-    private static string ToHex(UnityEngine.Color color, bool noAlpha)
-        => noAlpha ? ColorUtility.ToHtmlStringRGB(color) : ColorUtility.ToHtmlStringRGBA(color);
+    private sealed class HexText {
+        private UnityEngine.Color color;
+        private string rgba;
+        private string rgb;
+
+        public string Of(UnityEngine.Color value, bool noAlpha) {
+            if(rgba == null || !value.Equals(color)) {
+                rgba = ColorUtility.ToHtmlStringRGBA(value);
+                rgb = ColorUtility.ToHtmlStringRGB(value);
+                color = value;
+            }
+            return noAlpha ? rgb : rgba;
+        }
+    }
 }

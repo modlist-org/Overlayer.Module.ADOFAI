@@ -5,28 +5,26 @@ namespace Overlayer.Module.ADOFAI;
 public static class GameAccess {
 
     // Root
-    public static readonly SafeMember<object> Controller = new(new("scrController", "instance"));
-    public static readonly SafeMember<object> Conductor = new(new("scrConductor", "instance"));
-    public static readonly SafeMember<object> LevelMaker = new(new("scrLevelMaker", "instance"));
+    public static readonly GameSingleton Controller = new("scrController");
+    public static readonly GameSingleton Conductor = new("scrConductor");
+    public static readonly GameSingleton LevelMaker = new("scrLevelMaker");
     public static readonly SafeMember<object> ScnGame = new(new("scnGame", "instance"));
     public static readonly SafeMember<object> ScnEditor = new(new("scnEditor", "instance"));
-    public static readonly SafeMember<object> UIController = new(new("scrUIController", "instance"));
     public static readonly SafeMember<bool> EditorPausedInPlayMode = new(new("scnEditor", "pausedInPlayMode"));
-    public static readonly SafeMember<object> Cam = new(new("scrCamera", "instance"));
-    public static readonly SafeMember<object> VfxPlus = new(new("scrVfxPlus", "instance"));
-    public static readonly SafeMember<object> Vfx = new(new("scrVfx", "instance"));
+    public static readonly GameSingleton Cam = new("scrCamera");
+    public static readonly GameSingleton VfxPlus = new("scrVfxPlus");
+    public static readonly GameSingleton Vfx = new("scrVfx");
 
     // The game never clears these two on scene unload, so the raw fields keep pointing at destroyed objects.
     public static object Game => Alive(ScnGame.Get(null));
     public static object Editor => Alive(ScnEditor.Get(null));
 
-    private static object Alive(object value)
+    internal static object Alive(object value)
         => value is UnityEngine.Object unityObject && unityObject == null ? null : value;
 
 
     // Controller
     public static readonly SafeMember<object> PlayerOne = new(new("scrController", "playerOne"));
-    public static readonly SafeMember<object> ControllerStateMachine = new(new("scrController", "stateMachine"));
     public static readonly SafeMember<object> ControllerState = new(new("scrController", "state"));
     public static readonly SafeMember<object> CurrFloor = new(new("scrController", "currFloor"));
     public static readonly SafeMember<int> CurrentSeqID = new(new("scrController", "currentSeqID"));
@@ -48,6 +46,7 @@ public static class GameAccess {
     public static readonly SafeMember<int> MaxXScoreValue = new(new("scrMarginTracker", "maxXScore"));
     public static readonly SafeMember<int> LastXScoreValue = new(new("scrMarginTracker", "lastXScore"));
     public static readonly SafeMember<object> HitMargins = new(new("scrMarginTracker", "hitMargins"));
+    public static readonly SafeMember<int[]> HitMarginCounts = new(new("scrMarginTracker", "hitMarginsCount"));
     public static readonly SafeMember<double> PlanetSpeed = new(new("PlanetarySystem", "speed"));
 
 
@@ -56,10 +55,6 @@ public static class GameAccess {
     public static readonly SafeMember<double> SongPosition = new(new("scrConductor", "songposition_minusi"));
     public static readonly SafeMember<object> Song = new(new("scrConductor", "song"));
     public static readonly SafeMember<bool> IsGameWorldFlag = new(new("scrConductor", "isGameWorld"));
-    public static readonly SafeMember<double> SongTime = new(new("UnityEngine.AudioSource", "time"));
-    public static readonly SafeMember<float> SongPitch = new(new("UnityEngine.AudioSource", "pitch"));
-    public static readonly SafeMember<object> SongClip = new(new("UnityEngine.AudioSource", "clip"));
-    public static readonly SafeMember<float> ClipLength = new(new("UnityEngine.AudioClip", "length"));
 
 
     // Floor
@@ -80,23 +75,22 @@ public static class GameAccess {
     public static readonly SafeMember<object> GameLevelData = new(new("scnGame", "levelData"));
     public static readonly SafeMember<object> EditorLevelData = new(new("scnEditor", "levelData"));
     public static readonly SafeMember<string> LevelPath = new(new("scnGame", "levelPath"));
-    public static readonly SafeMember<string> LevelSong = new(new("LevelData", "song"));
-    public static readonly SafeMember<string> LevelArtist = new(new("LevelData", "artist"));
-    public static readonly SafeMember<string> LevelAuthor = new(new("LevelData", "author"));
-    public static readonly SafeMember<double> LevelPitch = new(new("LevelData", "pitch"));
-    public static readonly SafeMember<double> LevelBpm = new(new("LevelData", "bpm"));
-    public static readonly SafeMember<string> LevelHash = new(new("LevelData", "Hash"));
-    public static readonly SafeMember<object> DefaultTextColorValue = new(new("LevelData", "defaultTextColor"));
-    public static readonly SafeMember<object> DefaultTextShadowValue = new(new("LevelData", "defaultTextShadowColor"));
+    public static readonly SafeMember<string> LevelSong = new(new("ADOFAI.LevelData", "song"));
+    public static readonly SafeMember<string> LevelArtist = new(new("ADOFAI.LevelData", "artist"));
+    public static readonly SafeMember<string> LevelAuthor = new(new("ADOFAI.LevelData", "author"));
+    public static readonly SafeMember<double> LevelPitch = new(new("ADOFAI.LevelData", "pitch"));
+    public static readonly SafeMember<double> LevelBpm = new(new("ADOFAI.LevelData", "bpm"));
+    public static readonly SafeMember<string> LevelHash = new(new("ADOFAI.LevelData", "Hash"));
+    public static readonly SafeMember<object> DefaultTextColorValue = new(new("ADOFAI.LevelData", "defaultTextColor"));
+    public static readonly SafeMember<object> DefaultTextShadowValue = new(new("ADOFAI.LevelData", "defaultTextShadowColor"));
 
 
     // Camera / VFX
     public static readonly SafeMember<object> CamObj = new(new("scrCamera", "camobj"));
+    public static readonly SafeMember<object> BgCam = new(new("scrCamera", "BGcam"));
+    public static readonly SafeMember<float> WideScreenHorizontalSize = new(new("CameraFilterPack_TV_WideScreenHorizontal", "Size"));
+    public static readonly SafeMember<float> WideScreenVerticalSize = new(new("CameraFilterPack_TV_WideScreenVertical", "Size"));
     public static readonly SafeMember<float> CamSizeNormal = new(new("scrCamera", "camsizenormal"));
-    public static readonly SafeMember<object> CamTransform = new(new("scrCamera", "transform"));
-    public static readonly SafeMember<float> OrthoSize = new(new("UnityEngine.Camera", "orthographicSize"));
-    public static readonly SafeMember<object> CamPosition = new(new("UnityEngine.Transform", "position"));
-    public static readonly SafeMember<string> UIText = new(new("UnityEngine.UI.Text", "text"));
     public static readonly SafeMember<float> CamAngle = new(new("scrVfxPlus", "camAngle"));
     public static readonly SafeMember<object> ColourScheme = new(new("scrVfx", "currentColourScheme"));
     public static readonly SafeMember<object> ColourText = new(new("ColourScheme", "colourText"));
@@ -105,6 +99,7 @@ public static class GameAccess {
 
     // GCS
     public static readonly SafeMember<object> DifficultyValue = new(new("GCS", "difficulty"));
+    public static readonly SafeMember<int> DifficultyId = new(new("GCS", "difficulty"));
     public static readonly SafeMember<int> CheckpointNum = new(new("GCS", "checkpointNum"));
     public static readonly SafeMember<float> CurrentSpeedTrial = new(new("GCS", "currentSpeedTrial"));
     public static readonly SafeMember<bool> PracticeMode = new(new("GCS", "practiceMode"));
@@ -114,6 +109,12 @@ public static class GameAccess {
     public static readonly SafeMember<bool> NoHud = new(new("RDC", "noHud"));
     public static readonly SafeMember<bool> NoAutoHud = new(new("RDC", "noAutoHud"));
     public static readonly SafeMember<object> EditorControlsTip = new(new("scnEditor", "controlsTip"));
+    public static readonly SafeMember<object> EditorDifficultySelector = new(new("scnEditor", "editorDifficultySelector"));
+    public static readonly SafeMember<object> EditorButtonAuto = new(new("scnEditor", "buttonAuto"));
+    public static readonly SafeMember<object> EditorAutoImage = new(new("scnEditor", "autoImage"));
+    public static readonly SafeMember<object> EditorButtonNoFail = new(new("scnEditor", "buttonNoFail"));
+    public static readonly SafeMember<object> EditorButtonUnlockKeyLimiter = new(new("scnEditor", "buttonUnlockKeyLimiter"));
+    public static readonly SafeMember<object> PauseButton = new(new("scrUIController", "pauseButton"));
 
 
     // Misc
@@ -135,6 +136,7 @@ public static class GameAccess {
     // The language picked in the game's options (the system language until one is picked).
     public static readonly SafeMember<UnityEngine.SystemLanguage> GameLanguage = new(new("Persistence", "language"));
     public static readonly SafeMember<object> RDStringGet = new(new("RDString", "Get"));
+    public static readonly SafeMember<int> RDStringLanguage = new(new("RDString", "language"));
     public static readonly SafeMember<object> FontDataForLanguage = new(new("RDString", "GetFontDataForLanguage"));
     public static readonly SafeMember<object> RemoveRichTagsFn = new(new("RDUtils", "RemoveRichTags"));
     public static readonly SafeMember<object> WorldAttemptsFn = new(new("Persistence", "GetWorldAttempts") { MethodArgs = [typeof(int)] });
@@ -162,7 +164,51 @@ public static class GameAccess {
         }
     }
 
+    /// <summary>Index into the game's judgment counters, -1 if this game version has no such judgment.</summary>
+    public static int HitMarginIndex(string name)
+        => ParseHitMargin(name) is { } value ? System.Convert.ToInt32(value) : -1;
+
+    private static int difficultyId;
+    private static string difficultyName;
+
+    /// <summary>Name of the selected difficulty. Enum.ToString is slow, so it only runs when the difficulty changes.</summary>
+    public static string DifficultyName {
+        get {
+            int id = DifficultyId.Get(null);
+            if(difficultyName == null || id != difficultyId) {
+                difficultyName = DifficultyValue.Get(null)?.ToString() ?? string.Empty;
+                difficultyId = id;
+            }
+            return difficultyName;
+        }
+    }
+
     public static void Init(System.Reflection.Assembly gameAssembly) {
         SafeAccess.Init(gameAssembly);
+    }
+}
+
+/// <summary>
+/// A scene object the game exposes as a static <c>instance</c>. The game's getter searches the whole scene
+/// again on every call while nothing is found, so this reads the backing field and searches once per frame at most.
+/// </summary>
+public sealed class GameSingleton(string typeName) {
+    private readonly SafeMember<object> field = new(new(typeName, "_instance"));
+    private readonly SafeMember<object> getter = new(new(typeName, "instance"));
+    private int missFrame = -1;
+
+    public object Get(object _ = null) => GameAccess.Alive(field.Get(null)) ?? Find();
+
+    private object Find() {
+        try {
+            int frame = UnityEngine.Time.frameCount;
+            if(frame == missFrame) return null;
+            object found = GameAccess.Alive(getter.Get(null));
+            if(found == null) missFrame = frame;
+            return found;
+        } catch {
+            // Unity refuses both calls off the main thread.
+            return null;
+        }
     }
 }

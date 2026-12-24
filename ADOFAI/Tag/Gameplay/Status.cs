@@ -1,36 +1,23 @@
 using Overlayer.Module.ADOFAI.IO.File;
 using Overlayer.Patch.Lazy;
 using Overlayer.Tag.Core;
-using Overlayer.Utility.Access;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Overlayer.Module.ADOFAI.Tag.Gameplay;
 
 public static class Status {
     private static object Controller => GameAccess.Controller.Get(null);
 
-    private static object Level() {
-        var game = GameAccess.Game;
-        if(game != null) {
-            var level = GameAccess.GameLevelData.Get(game);
-            if(level != null) return level;
-        }
-        var editor = GameAccess.Editor;
-        return editor == null ? null : GameAccess.EditorLevelData.Get(editor);
-    }
-
     [Tag(Desc = "Speed trial pitch")] public static double SpeedPitch => GameAccess.CurrentSpeedTrial.Get(null);
     [Tag(Desc = "Playing")] public static bool IsPlaying => Overlayer.ModuleAPI.PlaybackState.IsPlaying;
     [Tag(Desc = "Paused")] public static bool IsPaused => Overlayer.ModuleAPI.PlaybackState.IsPaused;
     [Tag(Desc = "Difficulty (localized)")] public static string Difficulty
-        => LocalizedDifficulty(GameAccess.DifficultyValue.Get(null)?.ToString());
+        => LocalizedDifficulty(GameAccess.DifficultyName);
     [Tag(Desc = "Difficulty (raw)")] public static string DifficultyRaw
-        => GameAccess.DifficultyValue.Get(null)?.ToString() ?? string.Empty;
+        => GameAccess.DifficultyName;
 
     [Tag(Desc = "Playing started")] public static bool IsStarted
-        => Controller != null && GameAccess.CurrentSeqID.Get(Controller) > GameAccess.CheckpointNum.Get(null);
+        => Controller is { } controller && GameAccess.CurrentSeqID.Get(controller) > GameAccess.CheckpointNum.Get(null);
     [Tag(Desc = "Autoplay enabled")] public static bool IsAutoEnabled => GameAccess.RDAuto.Get(GameAccess.RDData.Get(null));
     [Tag(Desc = "Practice mode enabled")] public static bool IsPracticeModeEnabled
         => GameAccess.PracticeMode.Get(null) || GameAccess.RDPractice.Get(GameAccess.RDData.Get(null));
@@ -59,27 +46,47 @@ public static class Status {
             return conductor != null && GameAccess.IsGameWorldFlag.Get(conductor);
         }
     }
-    [Tag(Desc = "Attempts")] public static int Attempts {
-        get {
-            var scnGame = GameAccess.Game;
-            if(scnGame == null) {
-                var c = Controller;
-                var cond = GameAccess.Conductor.Get(null);
-                bool official = c != null && cond != null
-                    && (GameAccess.SceneName.Get(null) ?? string.Empty).Contains("-")
-                    && !GameAccess.NoFail.Get(c)
-                    && GameAccess.IsGameWorldFlag.Get(cond);
-                if(!official) return 0;
-                return GameAccess.WorldAttemptsFn.TryInvoke(null, out object result, GameAccess.CurrentWorld.Get(c))
-                    && result is int count ? count : 0;
+    [Tag(Desc = "Attempts")] public static int Attempts => attempts.Value;
+    private static readonly Sampled<int> attempts = new(ReadAttempts);
+    private static readonly Sampled<bool> hasGameRecord = new(FileStore.HasGameRecord);
+
+    // The save file lookups build several strings per read, and their values only move when a run starts.
+    private sealed class Sampled<T>(Func<T> read) {
+        private const int IntervalFrames = 10;
+        private int frame = -IntervalFrames;
+        private T value;
+
+        public T Value {
+            get {
+                int now = UnityEngine.Time.frameCount;
+                if(now - frame >= IntervalFrames) {
+                    frame = now;
+                    value = read();
+                }
+                return value;
             }
-            var editor = GameAccess.Editor;
-            if(editor != null) return 0;
-            var level = Level();
-            if(level == null) return 0;
-            return GameAccess.CustomAttemptsFn.TryInvoke(null, out object custom, GameAccess.LevelHash.Get(level))
-                && custom is int attempts ? attempts : 0;
         }
+    }
+
+    private static int ReadAttempts() {
+        var scnGame = GameAccess.Game;
+        if(scnGame == null) {
+            var c = Controller;
+            var cond = GameAccess.Conductor.Get(null);
+            bool official = c != null && cond != null
+                && (GameAccess.SceneName.Get(null) ?? string.Empty).Contains("-")
+                && !GameAccess.NoFail.Get(c)
+                && GameAccess.IsGameWorldFlag.Get(cond);
+            if(!official) return 0;
+            return GameAccess.WorldAttemptsFn.TryInvoke(null, out object result, GameAccess.CurrentWorld.Get(c))
+                && result is int count ? count : 0;
+        }
+        var editor = GameAccess.Editor;
+        if(editor != null) return 0;
+        var level = Song.Level();
+        if(level == null) return 0;
+        return GameAccess.CustomAttemptsFn.TryInvoke(null, out object custom, GameAccess.LevelHash.Get(level))
+            && custom is int customCount ? customCount : 0;
     }
     [Tag(Desc = "Session attempts (volatile)")]
     [NeedsPatch(typeof(Patch.SP_SessionAttemptLoad), typeof(Patch.SP_SessionAttemptPlay))]
@@ -113,7 +120,7 @@ public static class Status {
         => FileStoreState.Current.Data.GetReachCount(tile < 0 ? Progress.CurTile : tile);
     [Tag(Desc = "New map (no record)")]
     [NeedsPatch(typeof(Patch.SP_FileAttemptLoad), typeof(Patch.SP_FileAttemptPlay))]
-    public static bool IsNewMap => !FileStoreState.Current.HasRecord && !FileStore.HasGameRecord();
+    public static bool IsNewMap => !FileStoreState.Current.HasRecord && !hasGameRecord.Value;
 
     [Tag(Desc = "Last hit timing (ms)")]
     [NeedsPatch(typeof(Patch.SP_RecordTiming), typeof(Patch.SP_RevertToCheckpoint), typeof(Patch.SP_ResetTagState))]
@@ -124,36 +131,44 @@ public static class Status {
     [Tag(Desc = "Timing Window Scale")] public static double MarginScale {
         get {
             if(!Core.IsPlaying) return double.NaN;
-            var controller = Controller;
-            var floor = controller == null ? null : GameAccess.CurrFloor.Get(controller);
-            return floor == null ? 1d : GameAccess.FloorMarginScale.Get(floor, 1d);
+            return GameAccess.FloorMarginScale.Get(GameAccess.CurrFloor.Get(Controller), 1d);
         }
     }
     [Tag(Desc = "Timing Window Scale (%)")] public static double MarginScalePercent => MarginScale * 100d;
 
+    private static string localizedName;
+    private static int localizedLanguage;
+    private static string localizedText;
+
     private static string LocalizedDifficulty(string name) {
         if(string.IsNullOrEmpty(name)) return string.Empty;
-        if(GameAccess.RDStringGet.TryInvoke(null, out object result, $"enum.Difficulty.{name}")
-            && result is string text) {
-            return text;
+        int language = GameAccess.RDStringLanguage.Get(null);
+        if(name == localizedName && language == localizedLanguage) return localizedText;
+        // Not remembered when empty: the game may not have loaded its translations yet.
+        if(!GameAccess.RDStringGet.TryInvoke(null, out object result, $"enum.Difficulty.{name}")
+            || result is not string { Length: > 0 } text) {
+            return name;
         }
-        return name;
+        localizedText = text;
+        localizedLanguage = language;
+        localizedName = name;
+        return text;
     }
 
     internal static class GameplayState {
         internal static double Timing;
         internal static double BestProgress;
-        internal static readonly List<double> Timings = new();
+        internal static int TimingCount;
         internal static double TimingSum;
         internal static double? DeathSongPosition;
 
         internal static void RecordTiming(double value) {
             Timing = value;
-            Timings.Add(value);
+            TimingCount++;
             TimingSum += value;
         }
 
-        internal static double TimingAverage => Timings.Count == 0 ? 0 : TimingSum / Timings.Count;
+        internal static double TimingAverage => TimingCount == 0 ? 0 : TimingSum / TimingCount;
 
         // The game cleared its judgments: a level scene was loaded, or the editor started playing.
         internal static void Reset() {
@@ -177,7 +192,7 @@ public static class Status {
         private static void ResetTiming() {
             Timing = 0;
             TimingSum = 0;
-            Timings.Clear();
+            TimingCount = 0;
         }
     }
 }
