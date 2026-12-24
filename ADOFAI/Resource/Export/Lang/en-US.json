@@ -27,7 +27,7 @@
     "LAZY_PATCHES": "Lazy Patches",
     "DESC_LAZY_PATCHES": "Apply game patches only when their tags are used (recommended)",
     "LAZY_ACCESS": "Lazy Access",
-    "DESC_LAZY_ACCESS": "Currently has no effect. Game members are always resolved on first use",
+    "DESC_LAZY_ACCESS": "Resolves game members on first use. When off, all of them are resolved at startup, so loading takes slightly longer but nothing is resolved during play",
     "UI_OPTIONS": "UI",
     "HIDE_ALL": "Hide All",
     "DESC_HIDE_ALL": "Hides the entire game HUD and editor UI. Overlayer UI remains visible.",

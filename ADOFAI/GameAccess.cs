@@ -186,6 +186,19 @@ public static class GameAccess {
     public static void Init(System.Reflection.Assembly gameAssembly) {
         SafeAccess.Init(gameAssembly);
     }
+
+    /// <summary>
+    /// Looks up every member above now, instead of each on its first use (20 to 40 ms). Main thread only:
+    /// Mono runs the game classes' static initializers here, and one that fails stays broken for the whole game.
+    /// </summary>
+    public static void ResolveAll() {
+        foreach(var field in typeof(GameAccess).GetFields()) {
+            switch(field.GetValue(null)) {
+                case SafeMemberBase member: member.Resolve(); break;
+                case GameSingleton singleton: singleton.Resolve(); break;
+            }
+        }
+    }
 }
 
 /// <summary>
@@ -198,6 +211,11 @@ public sealed class GameSingleton(string typeName) {
     private int missFrame = -1;
 
     public object Get(object _ = null) => GameAccess.Alive(field.Get(null)) ?? Find();
+
+    internal void Resolve() {
+        field.Resolve();
+        getter.Resolve();
+    }
 
     private object Find() {
         try {

@@ -7,7 +7,6 @@ using Overlayer.Patch.Safe;
 using Overlayer.Core;
 using Overlayer.UI;
 using Overlayer.UI.Factory;
-using Overlayer.Utility.Access;
 using O5Kit.Behaviour;
 using O5Kit.Control;
 using O5Kit.Core;
@@ -174,11 +173,11 @@ public static class MainUI {
         O5Toggle lazyAccessToggle = O5Factory.Toggle(O5KitAdapters.Ctx, O5Factory.Row(O5KitAdapters.Ctx, content.transform), "lazy_access", new O5ToggleOptions { DefaultValue = defSet.LazyAccess, Value = Core.Config.LazyAccess, Text = "Lazy Access", OnChanged = toggle => {
                 Core.Config.LazyAccess = toggle;
                 Core.ConfigFile.RequestSave();
-                SafeAccess.ModeOverride = toggle ? SafeResolveMode.Lazy : null;
+                if(!toggle) GameAccess.ResolveAll();
             } });
         lazyAccessToggle.EnabledWhen = () => MainCore.IsModEnabled;
         lazyAccessToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LAZY_ACCESS", "Lazy Access", Core.Tr);
-        lazyAccessToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_ACCESS", "Currently has no effect. Game members are always resolved on first use"));
+        lazyAccessToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_ACCESS", "Resolves game members on first use. When off, all of them are resolved at startup, so loading takes slightly longer but nothing is resolved during play"));
         return;
 
         static void ApplyState<T>(T[] patches, bool enable) where T : SafeConditionalPatch {

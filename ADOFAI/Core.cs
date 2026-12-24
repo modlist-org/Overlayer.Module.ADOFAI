@@ -89,7 +89,7 @@ public class Core : OverlayerModule {
         LoadTr();
 
         ConfigFile.Load();
-        SafeAccess.ModeOverride = Config.LazyAccess ? SafeResolveMode.Lazy : null;
+        if(!Config.LazyAccess) GameAccess.ResolveAll();
         UIVisibility.CaptureOriginals();
 
         CheckGameVersion();

@@ -27,7 +27,7 @@
     "LAZY_PATCHES": "延迟补丁",
     "DESC_LAZY_PATCHES": "仅在使用对应标签时应用游戏补丁（推荐）",
     "LAZY_ACCESS": "延迟访问",
-    "DESC_LAZY_ACCESS": "目前不起作用。游戏成员始终在首次使用时解析",
+    "DESC_LAZY_ACCESS": "在首次使用时解析游戏成员。关闭后会在启动时全部解析，加载时间略有增加，但游玩时不再解析",
     "UI_OPTIONS": "界面 (UI)",
     "HIDE_ALL": "隐藏全部界面",
     "DESC_HIDE_ALL": "隐藏整个游戏 HUD 和编辑器 UI，Overlayer UI 保持可见。",

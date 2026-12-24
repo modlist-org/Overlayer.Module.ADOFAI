@@ -27,7 +27,7 @@
     "LAZY_PATCHES": "지연 패치",
     "DESC_LAZY_PATCHES": "태그가 실제로 사용될 때만 게임 패치를 적용합니다 (권장)",
     "LAZY_ACCESS": "지연 접근",
-    "DESC_LAZY_ACCESS": "현재는 동작하지 않습니다. 게임 멤버는 항상 처음 사용할 때 찾습니다",
+    "DESC_LAZY_ACCESS": "게임 멤버를 처음 사용할 때 찾습니다. 끄면 시작할 때 모두 찾으므로 로딩은 조금 길어지나 플레이 중에는 찾지 않습니다",
     "UI_OPTIONS": "UI",
     "HIDE_ALL": "전체 숨기기",
     "DESC_HIDE_ALL": "게임 HUD와 에디터 UI 전체를 숨깁니다. Overlayer UI는 그대로 표시됩니다.",
