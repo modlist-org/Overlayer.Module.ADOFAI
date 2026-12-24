@@ -12,6 +12,10 @@ public static class FailHistoryState {
     public static int Count { get; private set; }
     private static readonly Dictionary<int, int> TileFails = [];
 
+    // Fail2Action is called for every dead player but only acts once the whole run has failed (co-op).
+    internal static bool IsFailing(object controller)
+        => GameAccess.ControllerState.Get(controller)?.ToString() == "Fail";
+
     public static int GetTileFails(int tile) => TileFails.TryGetValue(tile, out var count) ? count : 0;
 
     public static void Record(int tile, double progress) {
@@ -52,6 +56,7 @@ public class SP_FailHistoryRecord() : SafeConditionalPatch(nameof(SP_FailHistory
         .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
 
     private static void PrefixImpl() {
+        if(!Core.IsPlaying) return;
         FailHistoryState.Record(Progress.CurTile, Progress.TileProgress);
         var conductor = GameAccess.Conductor.Get(null);
         if(conductor != null) Status.GameplayState.DeathSongPosition ??= GameAccess.SongPosition.Get(conductor);
@@ -68,8 +73,22 @@ public class SP_DeathFreeze2() : SafeConditionalPatch(nameof(SP_DeathFreeze2)) {
     protected override HarmonyMethod Prefix() => new HarmonyMethod(typeof(SP_DeathFreeze2)
         .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
 
-    private static void PrefixImpl() {
+    private static void PrefixImpl(object __instance) {
+        if(!FailHistoryState.IsFailing(__instance)) return;
         var conductor = GameAccess.Conductor.Get(null);
         if(conductor != null) Status.GameplayState.DeathSongPosition ??= GameAccess.SongPosition.Get(conductor);
     }
+}
+
+public sealed class SP_DeathThaw() : SafeConditionalPatch(nameof(SP_DeathThaw)) {
+    protected override bool ShouldApply() => true;
+
+    // Every start and retry goes through here; Reset is skipped by checkpoint and in-place retries.
+    protected override MethodBase GetTargetMethod()
+        => SafePatch.GetMethodSafe("scrMarginTracker", "RevertToLastCheckpoint");
+
+    protected override HarmonyMethod Postfix() => new HarmonyMethod(typeof(SP_DeathThaw)
+        .GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+
+    private static void PostfixImpl() => Status.GameplayState.DeathSongPosition = null;
 }

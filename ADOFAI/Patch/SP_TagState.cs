@@ -38,3 +38,17 @@ public sealed class SP_RecordTiming() : SafeConditionalPatch(nameof(SP_RecordTim
         Status.GameplayState.RecordTiming(timing);
     }
 }
+
+// The editor rebuilds floors in place, so the list and its length can stay the same while checkpoints or BPM change.
+public sealed class SP_FloorDataVersion() : SafeConditionalPatch(nameof(SP_FloorDataVersion)) {
+    internal static int Version { get; private set; }
+
+    protected override bool ShouldApply() => true;
+    protected override MethodBase GetTargetMethod() => SafePatch.GetMethodSafe("scrLevelMaker", "CalculateFloorEntryTimes");
+    protected override HarmonyMethod Postfix() {
+        // Anything cached while the patch was off may already be outdated.
+        PostfixImpl();
+        return new(typeof(SP_FloorDataVersion).GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    }
+    private static void PostfixImpl() => Version++;
+}

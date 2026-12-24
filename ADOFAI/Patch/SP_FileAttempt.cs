@@ -49,6 +49,10 @@ public static class FileRunState {
     // Counts every tile passed since the last call, so skipped hits (multi-tile frames) still register.
     public static void CatchUp() {
         if(!active) return;
+        if(GameAccess.Game == null) {
+            active = false;
+            return;
+        }
         int cur = Progress.CurTile;
         for(int t = lastTile + 1; t <= cur; t++) FileStoreState.Current.Data.Reach(t);
         if(cur > lastTile) {
@@ -101,10 +105,12 @@ public class SP_FileRunFail2() : SafeConditionalPatch(nameof(SP_FileRunFail2)) {
     protected override MethodBase GetTargetMethod()
         => SafePatch.GetMethodSafe("scrController", "Fail2Action");
 
-    protected override HarmonyMethod Postfix() => new HarmonyMethod(typeof(SP_FileRunFail2)
-        .GetMethod(nameof(PostfixImpl), BindingFlags.Static | BindingFlags.NonPublic));
+    protected override HarmonyMethod Prefix() => new HarmonyMethod(typeof(SP_FileRunFail2)
+        .GetMethod(nameof(PrefixImpl), BindingFlags.Static | BindingFlags.NonPublic));
 
-    private static void PostfixImpl() => FileRunState.End();
+    private static void PrefixImpl(object __instance) {
+        if(FailHistoryState.IsFailing(__instance)) FileRunState.End();
+    }
 }
 
 public class SP_FileRunWin() : SafeConditionalPatch(nameof(SP_FileRunWin)) {

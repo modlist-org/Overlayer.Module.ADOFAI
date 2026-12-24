@@ -1,3 +1,4 @@
+using Overlayer.Patch.Lazy;
 using Overlayer.Tag.Core;
 using Overlayer.Utility.Access;
 using System;
@@ -18,7 +19,7 @@ public static class Song {
             return levelObj;
         }
         levelFrame = frame;
-        var game = GameAccess.ScnGame.Get(null);
+        var game = GameAccess.Game;
         if(game != null) {
             var level = GameAccess.GameLevelData.Get(game);
             if(level != null) {
@@ -26,7 +27,7 @@ public static class Song {
                 return level;
             }
         }
-        var editor = GameAccess.ScnEditor.Get(null);
+        var editor = GameAccess.Editor;
         levelObj = editor == null ? null : GameAccess.EditorLevelData.Get(editor);
         return levelObj;
     }
@@ -68,22 +69,27 @@ public static class Song {
     [Tag(Desc = "Tile BPM (pitch excluded)")] public static double TileBpmWithoutPitch => BaseBpm * CurrentSpeed;
     [Tag(Desc = "Current BPM (pitch excluded)")] public static double CurBpmWithoutPitch => RealBpm;
     [Tag(Desc = "Keys per second (from BPM, pitch excluded)")] public static double BpmKpsWithoutPitch => CurBpmWithoutPitch / 60d;
+    [NeedsPatch(typeof(Patch.SP_FloorDataVersion))]
     [Tag(Desc = "Highest real BPM anywhere in the level (with pitch)")] public static double MaxBpm => PeakBpm * SongPitch;
+    [NeedsPatch(typeof(Patch.SP_FloorDataVersion))]
     [Tag(Desc = "Highest keys per second anywhere in the level (with pitch)")] public static double MaxKps => MaxBpm / 60d;
+    [NeedsPatch(typeof(Patch.SP_FloorDataVersion))]
     [Tag(Desc = "Highest real BPM anywhere in the level (pitch excluded)")] public static double MaxBpmWithoutPitch => PeakBpm;
 
     private static object peakFloors;
     private static int peakCount = -1;
+    private static int peakVersion;
     private static double peakBpm;
 
-    // Same per-floor BPM as RealBpm, scanned once per floor list (rebuilt when the level changes).
+    // Same per-floor BPM as RealBpm, scanned once per floor list (rebuilt when the level or its timing changes).
     private static double PeakBpm {
         get {
             var maker = GameAccess.LevelMaker.Get(null);
             if((maker == null ? null : GameAccess.FloorList.Get(maker)) is not IList floors) {
                 return 0;
             }
-            if(ReferenceEquals(floors, peakFloors) && floors.Count == peakCount) {
+            int version = Patch.SP_FloorDataVersion.Version;
+            if(ReferenceEquals(floors, peakFloors) && version == peakVersion && floors.Count == peakCount) {
                 return peakBpm;
             }
             double max = 0;
@@ -93,6 +99,7 @@ public static class Song {
             }
             peakFloors = floors;
             peakCount = floors.Count;
+            peakVersion = version;
             peakBpm = max;
             return max;
         }

@@ -155,6 +155,10 @@ public static class MainUI {
 
                 ApplyState(SafePatchController.Get<SP_FileAttemptLoad>(), toggle);
                 ApplyState(SafePatchController.Get<SP_FileAttemptPlay>(), toggle);
+                ApplyState(SafePatchController.Get<SP_FileRunReach>(), toggle);
+                ApplyState(SafePatchController.Get<SP_FileRunFail>(), toggle);
+                ApplyState(SafePatchController.Get<SP_FileRunFail2>(), toggle);
+                ApplyState(SafePatchController.Get<SP_FileRunWin>(), toggle);
             } });
         fileAttemptToggle.EnabledWhen = () => MainCore.IsModEnabled;
         fileAttemptToggle.Label.gameObject.AddComponent<TextLocalization>().Init("FILE_FEATURE", "File Feature", Core.Tr);

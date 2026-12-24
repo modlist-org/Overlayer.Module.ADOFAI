@@ -16,10 +16,18 @@ public static class GameAccess {
     public static readonly SafeMember<object> VfxPlus = new(new("scrVfxPlus", "instance"));
     public static readonly SafeMember<object> Vfx = new(new("scrVfx", "instance"));
 
+    // The game never clears these two on scene unload, so the raw fields keep pointing at destroyed objects.
+    public static object Game => Alive(ScnGame.Get(null));
+    public static object Editor => Alive(ScnEditor.Get(null));
+
+    private static object Alive(object value)
+        => value is UnityEngine.Object unityObject && unityObject == null ? null : value;
+
 
     // Controller
     public static readonly SafeMember<object> PlayerOne = new(new("scrController", "playerOne"));
     public static readonly SafeMember<object> ControllerStateMachine = new(new("scrController", "stateMachine"));
+    public static readonly SafeMember<object> ControllerState = new(new("scrController", "state"));
     public static readonly SafeMember<object> CurrFloor = new(new("scrController", "currFloor"));
     public static readonly SafeMember<int> CurrentSeqID = new(new("scrController", "currentSeqID"));
     public static readonly SafeMember<float> PercentComplete = new(new("scrController", "percentComplete"));

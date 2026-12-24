@@ -64,7 +64,7 @@ public sealed class FileStore {
                 return false;
             }
         }
-        var scnGame = GameAccess.ScnGame.Get(null);
+        var scnGame = GameAccess.Game;
         var level = scnGame == null ? null : GameAccess.GameLevelData.Get(scnGame);
         if(level == null) return false;
         string hash = GameAccess.LevelHash.Get(level);
@@ -74,7 +74,7 @@ public sealed class FileStore {
     }
 
     private static string? GetPath() {
-        var scnGame = GameAccess.ScnGame.Get(null);
+        var scnGame = GameAccess.Game;
         string level = scnGame == null ? null : GameAccess.LevelPath.Get(scnGame);
         if(string.IsNullOrEmpty(level)) return null;
         string? dir = System.IO.Path.GetDirectoryName(level);
@@ -82,7 +82,7 @@ public sealed class FileStore {
     }
 
     private static string? GetLegacyPath() {
-        var scnGame = GameAccess.ScnGame.Get(null);
+        var scnGame = GameAccess.Game;
         string level = scnGame == null ? null : GameAccess.LevelPath.Get(scnGame);
         if(string.IsNullOrEmpty(level)) return null;
         string? dir = System.IO.Path.GetDirectoryName(level);

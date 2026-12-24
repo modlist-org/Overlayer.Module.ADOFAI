@@ -64,7 +64,7 @@ public static class Counts {
         get {
             if(!Core.IsPlaying) return double.NaN;
             double max = GameAccess.MaxPossibleXAcc.Get(SnapshotTracker(), float.NaN);
-            if(GameAccess.ScnEditor.Get(null) != null) return max;
+            if(GameAccess.Editor != null) return max;
             var controller = GameAccess.Controller.Get(null);
             int checkpoints = controller == null ? 0 : GameAccess.CheckpointsUsedCount.Get(controller);
             return max * System.Math.Pow(0.9875, checkpoints);

@@ -65,7 +65,7 @@ public class Core : OverlayerModule {
         get {
             var cdt = GameAccess.Conductor.Get(null);
             var ctrl = GameAccess.Controller.Get(null);
-            var edt = GameAccess.ScnEditor.Get(null);
+            var edt = GameAccess.Editor;
 
             if(cdt == null || !GameAccess.IsGameWorldFlag.Get(cdt)) {
                 return false;
@@ -161,10 +161,19 @@ public class Core : OverlayerModule {
         SafePatchController.Add(new SP_AllowSpecialKeysAsync());
         SafePatchController.Add(new SP_ResetTagState());
         SafePatchController.Add(new SP_RecordTiming());
+        SafePatchController.Add(new SP_DeathThaw());
+        SafePatchController.Add(new SP_FloorDataVersion());
+        SafePatchController.Add(new SP_FailHistoryLoad());
+        SafePatchController.Add(new SP_FailHistoryRecord());
+        SafePatchController.Add(new SP_DeathFreeze2());
         SafePatchController.Add(new SP_SessionAttemptLoad());
         SafePatchController.Add(new SP_SessionAttemptPlay());
         SafePatchController.Add(new SP_FileAttemptLoad());
         SafePatchController.Add(new SP_FileAttemptPlay());
+        SafePatchController.Add(new SP_FileRunReach());
+        SafePatchController.Add(new SP_FileRunFail());
+        SafePatchController.Add(new SP_FileRunFail2());
+        SafePatchController.Add(new SP_FileRunWin());
         SafePatchController.Add(new SP_HideBuildText());
         SafePatchController.Add(new SP_HideEditorIcons());
         SafePatchController.Add(new SP_HidePause());
@@ -301,10 +310,19 @@ public class Core : OverlayerModule {
             typeof(Patch.SP_AllowSpecialKeysAsync),
             typeof(Patch.SP_ResetTagState),
             typeof(Patch.SP_RecordTiming),
+            typeof(Patch.SP_DeathThaw),
+            typeof(Patch.SP_FloorDataVersion),
+            typeof(Patch.SP_FailHistoryLoad),
+            typeof(Patch.SP_FailHistoryRecord),
+            typeof(Patch.SP_DeathFreeze2),
             typeof(Patch.SP_SessionAttemptLoad),
             typeof(Patch.SP_SessionAttemptPlay),
             typeof(Patch.SP_FileAttemptLoad),
             typeof(Patch.SP_FileAttemptPlay),
+            typeof(Patch.SP_FileRunReach),
+            typeof(Patch.SP_FileRunFail),
+            typeof(Patch.SP_FileRunFail2),
+            typeof(Patch.SP_FileRunWin),
             typeof(Patch.SP_HideBuildText),
             typeof(Patch.SP_HideEditorIcons),
             typeof(Patch.SP_HidePause),

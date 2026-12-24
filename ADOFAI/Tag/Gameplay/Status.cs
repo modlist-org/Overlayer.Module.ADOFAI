@@ -12,12 +12,12 @@ public static class Status {
     private static object Controller => GameAccess.Controller.Get(null);
 
     private static object Level() {
-        var game = GameAccess.ScnGame.Get(null);
+        var game = GameAccess.Game;
         if(game != null) {
             var level = GameAccess.GameLevelData.Get(game);
             if(level != null) return level;
         }
-        var editor = GameAccess.ScnEditor.Get(null);
+        var editor = GameAccess.Editor;
         return editor == null ? null : GameAccess.EditorLevelData.Get(editor);
     }
 
@@ -61,7 +61,7 @@ public static class Status {
     }
     [Tag(Desc = "Attempts")] public static int Attempts {
         get {
-            var scnGame = GameAccess.ScnGame.Get(null);
+            var scnGame = GameAccess.Game;
             if(scnGame == null) {
                 var c = Controller;
                 var cond = GameAccess.Conductor.Get(null);
@@ -73,7 +73,7 @@ public static class Status {
                 return GameAccess.WorldAttemptsFn.TryInvoke(null, out object result, GameAccess.CurrentWorld.Get(c))
                     && result is int count ? count : 0;
             }
-            var editor = GameAccess.ScnEditor.Get(null);
+            var editor = GameAccess.Editor;
             if(editor != null) return 0;
             var level = Level();
             if(level == null) return 0;

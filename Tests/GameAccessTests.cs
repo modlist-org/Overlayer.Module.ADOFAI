@@ -55,8 +55,8 @@ public sealed class GameAccessTests {
             foreach(string props in new[] { Path.Combine(dir, "Directory.Build.props"), Path.Combine(dir, "ADOFAI", "Directory.Build.props") }) {
                 if(!File.Exists(props)) continue;
                 string text = File.ReadAllText(props);
-                string gamePath = Regex.Match(text, @"<GamePath>(.*?)</GamePath>").Groups[1].Value;
-                string gameData = Regex.Match(text, @"<GameData>(.*?)</GameData>").Groups[1].Value;
+                string gamePath = Regex.Match(text, @"<GamePath[^>]*>(.*?)</GamePath>").Groups[1].Value;
+                string gameData = Regex.Match(text, @"<GameData[^>]*>(.*?)</GameData>").Groups[1].Value;
                 if(!string.IsNullOrEmpty(gamePath) && !string.IsNullOrEmpty(gameData)) {
                     string managed = Path.Combine(gamePath, gameData, "Managed");
                     if(Directory.Exists(managed)) return managed;
@@ -102,6 +102,25 @@ public sealed class GameAccessTests {
         Assert.NotNull(GameAccess.HitMarginType);
         Assert.NotNull(GameAccess.ParseHitMargin("XPerfect"));
         Assert.Null(GameAccess.ParseHitMargin("NoSuchMargin_xyz"));
+    }
+
+    [Fact]
+    public void AllPatchTargets_ExistInRealGame() {
+        EnsureGame();
+        if(_gameAssembly == null) {
+            _output.WriteLine($"SKIPPED: {_skipReason}");
+            return;
+        }
+
+        const BindingFlags bf = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        var targets = PatchRegistrationTests.PatchSources()
+            .SelectMany(s => Regex.Matches(s, @"GetMethodSafe\(""(\w+)"", ""(\w+)""\)"))
+            .Select(m => (type: m.Groups[1].Value, method: m.Groups[2].Value))
+            .Distinct()
+            .ToArray();
+
+        Assert.NotEmpty(targets);
+        Assert.All(targets, t => Assert.Contains(SafeAccess.FindType(t.type)?.GetMethods(bf) ?? [], m => m.Name == t.method));
     }
 
     [Fact]

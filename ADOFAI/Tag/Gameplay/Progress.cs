@@ -20,13 +20,16 @@ public static class Progress {
     private static Type _checkpointType;
 
     private static object checkpointFloors;
+    private static int checkpointVersion;
     private static List<bool> checkpointFlags = new();
 
     private static IReadOnlyList<bool> CheckpointFlags() {
         var floors = Floors();
         if(floors == null) return null;
-        if(!ReferenceEquals(checkpointFloors, floors) || checkpointFlags.Count != floors.Count) {
+        int version = Patch.SP_FloorDataVersion.Version;
+        if(!ReferenceEquals(checkpointFloors, floors) || checkpointVersion != version || checkpointFlags.Count != floors.Count) {
             checkpointFloors = floors;
+            checkpointVersion = version;
             checkpointFlags = new List<bool>(floors.Count);
             foreach(object floor in floors) {
                 checkpointFlags.Add(HasCheckpoint(floor));
@@ -75,7 +78,7 @@ public static class Progress {
     }
     [Tag(Desc = "Time-based progress (%)")] public static double ActualProgressPercent => ActualProgress * 100d;
 
-    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_ResetTagState))]
+    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_DeathThaw), typeof(Patch.SP_ResetTagState))]
     [Tag(Desc = "Time-based progress, updated every frame (0-1)")] public static double SmoothActualProgress {
         get {
             if(!Core.IsPlaying) return double.NaN;
@@ -88,10 +91,11 @@ public static class Progress {
             return end <= start ? 0 : Math.Max(0, Math.Min(1, (now - start) / (end - start)));
         }
     }
-    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_ResetTagState))]
+    [NeedsPatch(typeof(Patch.SP_FailHistoryRecord), typeof(Patch.SP_DeathFreeze2), typeof(Patch.SP_DeathThaw), typeof(Patch.SP_ResetTagState))]
     [Tag(Desc = "Time-based progress, updated every frame (%)")] public static double SmoothActualProgressPercent => SmoothActualProgress * 100d;
 
     [Tag(Desc = "Checkpoints used")] public static int CheckpointsUsed => !Core.IsPlaying ? 0 : GameAccess.CheckpointsUsedCount.Get(Controller, 0);
+    [NeedsPatch(typeof(Patch.SP_FloorDataVersion))]
     [Tag(Desc = "Current checkpoint")] public static int CurCheckpoint {
         get {
             if(!Core.IsPlaying) return 0;
@@ -107,6 +111,7 @@ public static class Progress {
             return count;
         }
     }
+    [NeedsPatch(typeof(Patch.SP_FloorDataVersion))]
     [Tag(Desc = "Total checkpoints")] public static int TotalCheckpoints {
         get {
             if(!Core.IsPlaying) return 0;
