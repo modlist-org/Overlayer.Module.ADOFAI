@@ -26,6 +26,7 @@ public sealed class FileStoreTests : IDisposable {
         store.EnsureLoaded();
         store.Data.Increase(0);
         store.Save();
+        store.Flush();
     }
 
     [Fact]
@@ -60,6 +61,7 @@ public sealed class FileStoreTests : IDisposable {
         Play(store);
         level = b;
         store.Save();
+        store.Flush();
 
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(b)));
     }

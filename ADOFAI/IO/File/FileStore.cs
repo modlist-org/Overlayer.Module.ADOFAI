@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace Overlayer.Module.ADOFAI.IO.File;
 
@@ -20,7 +21,10 @@ public sealed class FileStore(Func<string?> levelPath) {
         if(GetPath(FileName) != loadedPath) Load();
     }
 
+    private Task pendingSave = Task.CompletedTask;
+
     public void Load() {
+        Flush();
         Data = new();
         HasRecord = false;
         string? path = GetPath(FileName);
@@ -41,7 +45,9 @@ public sealed class FileStore(Func<string?> levelPath) {
                     Data.Deserialize(Newtonsoft.Json.Linq.JToken.Parse(System.IO.File.ReadAllText(legacy)));
                     HasRecord = true;
                     Save();
-                    System.IO.File.Delete(legacy);
+                    Flush();
+                    // A failed save only logs, so the old file stays until the new one is really there.
+                    if(System.IO.File.Exists(path)) System.IO.File.Delete(legacy);
                 } catch {
                     Data = new();
                     HasRecord = false;
@@ -57,10 +63,35 @@ public sealed class FileStore(Func<string?> levelPath) {
         string? path = GetPath(FileName);
         // Never write one level's data into another level's folder.
         if(path == null || path != loadedPath) return;
+        // Saves also happen mid-song, so only the copy is made on the game's thread. Chained to keep their order.
+        var snapshot = Data.Copy();
+        pendingSave = pendingSave.ContinueWith(_ => Write(path, snapshot), TaskScheduler.Default);
+    }
+
+    /// <summary>Waits until every save so far is on disk.</summary>
+    public void Flush() => pendingSave.Wait();
+
+    private static void Write(string path, FileData data) {
         try {
-            System.IO.File.WriteAllText(path, Data.Serialize().ToString(Newtonsoft.Json.Formatting.None));
+            using var text = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
+            using(var json = new Newtonsoft.Json.JsonTextWriter(text)) data.WriteTo(json);
+            Replace(path, text.ToString());
         } catch(Exception e) {
             try { Core.Logger.Err($"[FileStore] Save failed: {e.Message}"); } catch { }
+        }
+    }
+
+    // Writes beside the file and swaps it in, so quitting mid-save cannot leave half a file.
+    // Overlayer's AtomicFile does this too, but Overlayer 5.10.0 and older do not have it.
+    private static void Replace(string path, string text) {
+        string temp = path + ".tmp";
+        System.IO.File.WriteAllText(temp, text);
+        try {
+            if(System.IO.File.Exists(path)) System.IO.File.Replace(temp, path, null);
+            else System.IO.File.Move(temp, path);
+        } catch(IOException) {
+            System.IO.File.WriteAllText(path, text);
+            System.IO.File.Delete(temp);
         }
     }
 

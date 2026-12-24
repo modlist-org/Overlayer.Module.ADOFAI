@@ -3,6 +3,7 @@ using Overlayer.Core;
 using Overlayer.IO;
 using Overlayer.Localization;
 using Overlayer.Module.ADOFAI.IO;
+using Overlayer.Module.ADOFAI.IO.File;
 using Overlayer.Module.ADOFAI.Patch;
 using Overlayer.Module.ADOFAI.UI;
 using Overlayer.ModuleAPI;
@@ -238,6 +239,7 @@ public class Core : OverlayerModule {
         }
 
         Tag.Input.Key.Shutdown();
+        FileStoreState.Current.Flush();
 
         playbackStateRegistration?.Dispose();
         playbackStateRegistration = null;

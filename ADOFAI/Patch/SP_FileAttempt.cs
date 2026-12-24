@@ -36,14 +36,17 @@ public class SP_FileAttemptPlay() : SafeConditionalPatch(nameof(SP_FileAttemptPl
 }
 
 public static class FileRunState {
+    private const float SaveIntervalSeconds = 5f;
     private static bool active;
     private static int lastTile;
     private static int unsavedTiles;
+    private static float nextSave;
 
     public static void Start(int seqID) {
         active = seqID == 0;
         lastTile = 0;
         unsavedTiles = 0;
+        nextSave = UnityEngine.Time.realtimeSinceStartup + SaveIntervalSeconds;
         if(active) FileStoreState.Current.Data.Reach(0);
     }
 
@@ -61,8 +64,9 @@ public static class FileRunState {
             lastTile = cur;
         }
         // Quitting to menu skips FailAction/Won_Enter, so persist periodically.
-        if(unsavedTiles >= 32) {
+        if(unsavedTiles >= 32 && UnityEngine.Time.realtimeSinceStartup >= nextSave) {
             unsavedTiles = 0;
+            nextSave = UnityEngine.Time.realtimeSinceStartup + SaveIntervalSeconds;
             FileStoreState.Current.Save();
         }
     }

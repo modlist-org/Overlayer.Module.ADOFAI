@@ -1,6 +1,8 @@
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Overlayer.IO.Interface;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Overlayer.Module.ADOFAI.IO.File;
 
@@ -41,15 +43,44 @@ public sealed class FileData : ISettingsFile {
         TileAttempts[tile] = GetTileAttempts(tile) + 1;
     }
 
+    /// <summary>Independent copy, so it can be written on another thread while the game keeps counting.</summary>
+    public FileData Copy() => new() {
+        Attempts = Attempts,
+        TileAttempts = new(TileAttempts),
+        ReachCounts = new(ReachCounts),
+        Extra = (JObject)Extra.DeepClone(),
+    };
+
     public JToken Serialize() {
-        return new JObject {
-            [nameof(Attempts)] = Attempts,
-            [nameof(TileAttempts)] = JToken.FromObject(TileAttempts),
-            [nameof(ReachCounts)] = JToken.FromObject(ReachCounts),
-            [nameof(Extra)] = Extra,
-            ["format"] = Format,
-            ["formatVersion"] = FormatVersion,
-        };
+        using var writer = new JTokenWriter();
+        WriteTo(writer);
+        return writer.Token!;
+    }
+
+    // Written straight to text when saving: a token per tile would be megabytes of garbage on long levels.
+    public void WriteTo(JsonWriter writer) {
+        writer.WriteStartObject();
+        writer.WritePropertyName(nameof(Attempts));
+        writer.WriteValue(Attempts);
+        WriteCounts(writer, nameof(TileAttempts), TileAttempts);
+        WriteCounts(writer, nameof(ReachCounts), ReachCounts);
+        writer.WritePropertyName(nameof(Extra));
+        Extra.WriteTo(writer);
+        writer.WritePropertyName("format");
+        writer.WriteValue(Format);
+        writer.WritePropertyName("formatVersion");
+        writer.WriteValue(FormatVersion);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteCounts(JsonWriter writer, string name, Dictionary<int, int> counts) {
+        writer.WritePropertyName(name);
+        writer.WriteStartObject();
+        foreach(var pair in counts) {
+            writer.WritePropertyName(pair.Key.ToString(CultureInfo.InvariantCulture));
+            writer.WriteValue(pair.Value);
+        }
+        writer.WriteEndObject();
     }
 
     public void Deserialize(JToken token) {
