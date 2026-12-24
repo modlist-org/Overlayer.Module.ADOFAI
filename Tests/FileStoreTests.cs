@@ -7,6 +7,8 @@ public sealed class FileStoreTests : IDisposable {
     private readonly string root = Directory.CreateTempSubdirectory("overlayer_filestore_").FullName;
     private string level;
 
+    public FileStoreTests() => GameAccessTests.EnsureGame();
+
     public void Dispose() => Directory.Delete(root, true);
 
     private string Level(string name) => Path.Combine(Directory.CreateDirectory(Path.Combine(root, name)).FullName, "main.adofai");

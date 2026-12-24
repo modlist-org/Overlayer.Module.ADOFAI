@@ -21,7 +21,11 @@ public sealed class GameAccessTests {
     private static bool _ready;
     private static string _skipReason;
 
-    private static void EnsureGame() {
+    /// <summary>
+    /// Every test class that touches GameAccess calls this first: a member looked up before the game is loaded
+    /// stays missing, and one looked up during Init can deadlock with it.
+    /// </summary>
+    internal static void EnsureGame() {
         lock(_gate) {
             if(_ready) return;
             _ready = true;
