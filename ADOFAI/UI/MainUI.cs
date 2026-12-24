@@ -188,7 +188,7 @@ public static class MainUI {
         lazyAccessToggle.EnabledWhen = () => MainCore.IsModEnabled;
         lazyAccessToggle.Label.gameObject.AddComponent<TextLocalization>().Init("LAZY_ACCESS", "Lazy Access", Core.Tr);
         objects[lazyAccessToggle.Id] = lazyAccessToggle;
-        lazyAccessToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_ACCESS", "Resolve game members on first use instead of at startup"));
+        lazyAccessToggle.Rect.AddToolTip(O5KitAdapters.Ctx, () => TooltipText("DESC_LAZY_ACCESS", "Currently has no effect. Game members are always resolved on first use"));
         return;
 
         static void ApplyState<T>(T[] patches, bool enable) where T : SafeConditionalPatch {
